@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ФК «Славия-Мозырь» — Интерактивный портал</title>
+    <meta
+      name="description"
+      content="Интерактивный одностраничный сайт футбольного клуба «Славия-Мозырь» с 3D-сборкой герба, витриной трофеев, каруселью игроков и хроникой клуба."
+    />
+    <meta property="og:title" content="ФК «Славия-Мозырь» — Интерактивный портал" />
+    <meta
+      property="og:description"
+      content="Официальные цвета, 3D-сборка герба ФК «Славия-Мозырь», интерактивная витрина трофеев и досье игроков."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Onest:wght@300;400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body class="intro-active">
+    <!-- Full-Screen Bespoke Club Intro Splash Screen -->
+    <div
+      id="intro-splash"
+      class="intro-splash"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Заставка ФК Славия-Мозырь"
+    >
+      <canvas id="intro-canvas" class="intro-canvas" aria-hidden="true"></canvas>
+
+      <div class="intro-stage-copy" aria-hidden="true">
+        <span class="intro-eyebrow">Футбольный клуб · Основан в 1987</span>
+        <h2 class="intro-club-title">Славия-Мозырь</h2>
+        <span class="intro-rule"></span>
+        <span class="intro-sub">Мозырь · Стадион «Юность»</span>
+      </div>
+
+      <div class="intro-controls">
+        <button
+          type="button"
+          id="btn-skip-intro"
+          class="intro-btn intro-btn-primary"
+          data-cursor="hover"
+          aria-label="Пропустить заставку и перейти на сайт"
+        >
+          <span>Пропустить</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <div class="intro-progress-track" aria-hidden="true">
+        <div id="intro-progress-bar" class="intro-progress-bar"></div>
+      </div>
+    </div>
+
+    <div id="stage" class="stage pre">
+      <!-- Subtle Photographic Night Stadium Atmosphere Under 3D Stage -->
+      <div class="stage-photo-bg" aria-hidden="true">
+        <img
+          src="/src/assets/images/stadium_yunost_night_1795674870952.jpg"
+          alt=""
+          referrerpolicy="no-referrer"
+        />
+      </div>
+
+      <!-- Fixed Full-Bleed Alpha-Compatible 3D WebGL Stage (Trophies + Embers) -->
+      <div id="webgl-stage" class="webgl-stage" aria-hidden="true"></div>
+      <div class="stage-vignette" aria-hidden="true"></div>
+
+      <!-- Custom Fine-Pointer Cursor -->
+      <div id="custom-cursor" class="custom-cursor" aria-hidden="true">
+        <span class="cursor-ring"></span>
+        <span class="cursor-dot"></span>
+        <span class="cursor-label" id="cursor-label"></span>
+      </div>
+
+      <!-- Fixed Minimal Top Bar (Strict 3-Zone Contract) -->
+      <header class="topbar" role="banner">
+        <a
+          href="#/"
+          class="brand-mark"
+          data-page-link="home"
+          data-cursor="hover"
+          aria-label="ФК Славия-Мозырь — на главную"
+        >
+          <img
+            class="brand-crest"
+            src="/assets/aistudio/gerb-dark_766805bf.jpg"
+            alt=""
+            referrerpolicy="no-referrer"
+          />
+          <span class="brand-name">Славия-Мозырь</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основная навигация">
+          <ul class="nav-list">
+            <li class="nav-mask">
+              <a
+                href="#/"
+                class="nav-link is-active"
+                data-page-link="home"
+                data-cursor="hover"
+                >Главная</a
+              >
+            </li>
+            <li class="nav-mask">
+              <a
+                href="#matchcenter"
+                class="nav-link"
+                data-page-link="home"
+                data-scroll-target="matchcenter"
+                data-cursor="hover"
+                >Матч-центр</a
+              >
+            </li>
+            <li class="nav-mask">
+              <a
+                href="#/news"
+                class="nav-link"
+                data-page-link="news"
+                data-cursor="hover"
+                >Новости</a
+              >
+            </li>
+            <li class="nav-mask">
+              <a
+                href="#/history"
+                class="nav-link"
+                data-page-link="history"
+                data-cursor="hover"
+                >История</a
+              >
+            </li>
+            <li class="nav-mask">
+              <a
+                href="#/partners"
+                class="nav-link"
+                data-page-link="partners"
+                data-cursor="hover"
+                >Партнёры</a
+              >
+            </li>
+          </ul>
+        </nav>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            id="btn-replay-crest"
+            class="btn-replay"
+            data-cursor="hover"
+            aria-label="Повторить видеозаставку"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M16.2 10a6.2 6.2 0 1 1-1.6-4.15M16.2 3.8v2.9h-2.9"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Заставка</span>
+          </button>
+          <button
+            type="button"
+            id="btn-mobile-menu"
+            class="btn-mobile-menu"
+            aria-label="Открыть меню навигации"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-drawer" class="mobile-drawer" hidden>
+        <nav aria-label="Мобильная навигация">
+          <a href="#/" data-page-link="home">Главная</a>
+          <a href="#matchcenter" data-page-link="home" data-scroll-target="matchcenter">Матч-центр и таблица</a>
+          <a href="#/news" data-page-link="news">Новости клуба</a>
+          <a href="#/history" data-page-link="history">История клуба</a>
+          <a href="#/partners" data-page-link="partners">Партнёры</a>
+          <a href="#trophies" data-page-link="home" data-scroll-target="trophies">Витрина трофеев</a>
+          <a href="#squad" data-page-link="home" data-scroll-target="squad">Состав команды</a>
+        </nav>
+      </div>
+
+      <!-- Subtle Vertical Club Glyphs Column (referencing code1.txt rhythm) -->
+      <aside class="glyph-rail" aria-hidden="true">
+        <span class="glyph-mark"></span>
+        <span class="glyph-line"></span>
+        <span class="glyph-diamond"></span>
+        <span class="glyph-cross"></span>
+        <span class="glyph-star"></span>
+        <span class="glyph-line"></span>
+        <span class="glyph-mark"></span>
+      </aside>
+
+      <!-- Main Scrollable Document Layer -->
+      <main id="main-content" class="content-layer">
+        <div id="page-home" class="page-view is-active" data-page="home">
+        <!-- SECTION 1: HERO & 3D CREST ASSEMBLY -->
+        <section id="hero" class="section hero-section" aria-labelledby="hero-heading">
+          <div class="hero-top-grid">
+            <div class="hero-title-wrap">
+              <p class="hero-eyebrow mask-box">
+                <span class="mask-inner" data-intro="eyebrow"
+                  >Футбольный клуб · Основан в 1987 году · Мозырь</span
+                >
+              </p>
+              <h1 id="hero-heading" class="hero-title mask-box">
+                <span class="mask-inner" data-intro="title"
+                  >Славия-Мозырь — характер Полесья</span
+                >
+              </h1>
+            </div>
+
+            <div class="hero-lead-wrap">
+              <div class="hero-lead mask-box">
+                <p class="mask-inner" data-intro="body">
+                  Красно-чёрная традиция, два «золотых дубля» и бронза Высшей лиги 2025 года.
+                  Откройте интерактивную 3D-витрину трофеев, познакомьтесь с основным составом
+                  и летописью стадиона «Юность».
+                </p>
+              </div>
+              <div class="hero-cta-row mask-box">
+                <div class="mask-inner hero-cta-inner" data-intro="cta">
+                  <button
+                    type="button"
+                    class="btn-primary sweep-host"
+                    data-scroll-target="trophies"
+                    data-cursor="hover"
+                  >
+                    <span>К витрине трофеев</span>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path
+                        d="M4 10h12m-5-5 5 5-5 5"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost"
+                    id="btn-hero-replay"
+                    data-cursor="hover"
+                  >
+                    Повторить заставку
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Architectural Editorial Masthead Framing the 3D Crest -->
+          <div class="hero-stage-spacer" aria-hidden="true">
+            <div class="big-word" id="big-word">
+              <span><i>С</i><i>Л</i><i>А</i><i>В</i><i>І</i><i>Я</i></span>
+            </div>
+          </div>
+
+          <!-- 4 Indexed Editorial Captions at Hero Bottom (code1.txt pattern) -->
+          <div class="hero-captions" role="list">
+            <article class="caption-item mask-box" role="listitem">
+              <div class="caption-inner" data-intro="caption">
+                <span class="caption-num">01</span>
+                <span class="caption-copy"
+                  >Двукратный чемпион<br />и обладатель Кубка (1996, 2000)</span
+                >
+              </div>
+            </article>
+            <article class="caption-item mask-box" role="listitem">
+              <div class="caption-inner" data-intro="caption">
+                <span class="caption-num">02</span>
+                <span class="caption-copy"
+                  >Бронзовый призёр<br />Высшей лиги сезона 2025</span
+                >
+              </div>
+            </article>
+            <article class="caption-item mask-box" role="listitem">
+              <div class="caption-inner" data-intro="caption">
+                <span class="caption-num">03</span>
+                <span class="caption-copy"
+                  >Стадион «Юность»<br />рекорд 19 500 зрителей</span
+                >
+              </div>
+            </article>
+            <article class="caption-item mask-box" role="listitem">
+              <div class="caption-inner" data-intro="caption">
+                <span class="caption-num">04</span>
+                <span class="caption-copy"
+                  >Красно-чёрные цвета<br />летопись с 1987 года</span
+                >
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- SECTION 2: 3D TROPHIES SHOWCASE IN BACKGROUND -->
+        <section
+          id="trophies"
+          class="section trophies-section"
+          aria-labelledby="trophies-heading"
+        >
+          <div class="trophies-header">
+            <div class="section-heading-block">
+              <span class="section-index">01. Витрина достижений</span>
+              <h2 id="trophies-heading" class="section-title mask-box">
+                <span class="mask-inner">Трофеи клуба в 3D-пространстве</span>
+              </h2>
+            </div>
+            <p class="section-desc">
+              Наведите курсор на любой кубок в глубине сцены или выберите награду на
+              панели ниже: трофей приподнимается, раскрывает грани металла и показывает
+              историю триумфа.
+            </p>
+          </div>
+
+          <!-- Open 3D Stage Window (No Dashed Placeholder Border) + Gallery Placard -->
+          <div class="trophies-stage-layout">
+            <div
+              id="trophy-hit-zone"
+              class="trophy-hit-zone"
+              data-cursor="inspect"
+              aria-label="Интерактивная 3D-витрина трофеев. Наведите или нажмите на кубок."
+            ></div>
+
+            <aside
+              id="trophy-inspector"
+              class="trophy-inspector sweep-host"
+              aria-live="polite"
+            >
+              <div class="inspector-meta">
+                <span id="trophy-season" class="mono-accent">1996</span>
+                <span class="meta-sep">·</span>
+                <span id="trophy-category">Высшая лига</span>
+              </div>
+              <h3 id="trophy-title" class="inspector-title">
+                Чемпион Беларуси — 1996
+              </h3>
+              <p id="trophy-fact" class="inspector-fact">
+                Исторический прорыв мозырского клуба, прервавшего гегемонию минского
+                «Динамо» и оформившего первый «золотой дубль» в истории суверенного
+                футбола.
+              </p>
+              <div class="inspector-actions">
+                <button
+                  type="button"
+                  id="btn-trophy-details"
+                  class="btn-secondary"
+                  data-cursor="hover"
+                >
+                  Подробнее о трофее
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Keyboard-Accessible Architectural Trophy Index Strip -->
+          <div
+            id="trophy-dock"
+            class="trophy-dock"
+            role="tablist"
+            aria-label="Выбор клубного трофея"
+          ></div>
+        </section>
+
+        <!-- SECTION 3: MATCH CENTER (NEXT MATCH, BELARUS LEAGUE TABLE, CALENDAR) -->
+        <section
+          id="matchcenter"
+          class="section matchcenter-section"
+          aria-labelledby="matchcenter-heading"
+        >
+          <div class="section-header-row">
+            <div class="section-heading-block">
+              <span class="section-index">02. Матч-центр сезона</span>
+              <h2 id="matchcenter-heading" class="section-title mask-box">
+                <span class="mask-inner">Высшая лига, анонс и календарь</span>
+              </h2>
+            </div>
+            <p class="section-subtitle">
+              Актуальное положение в Беларусбанк — Высшей лиге 2026 перед заключительным 30-м туром,
+              анонс ближайшего домашнего матча и расписание игр ФК «Славия-Мозырь».
+            </p>
+          </div>
+
+          <!-- Featured Upcoming Match Announcement -->
+          <article
+            id="match-announcement"
+            class="match-announcement"
+            aria-label="Анонс ближайшего матча ФК Славия-Мозырь"
+          ></article>
+
+          <!-- Two-Column Match Center: League Table + Club Schedule -->
+          <div class="matchcenter-grid">
+            <!-- Left: Belarusian Premier League Standings Table -->
+            <section class="mc-panel standings-panel" aria-labelledby="standings-title">
+              <div class="mc-panel-head">
+                <div>
+                  <h3 id="standings-title" class="mc-panel-title">
+                    Турнирная таблица · Высшая лига
+                  </h3>
+                  <p class="mc-panel-sub">
+                    Сезон 2026 · После 29 туров · Нажмите на клуб, чтобы отфильтровать матчи в календаре
+                  </p>
+                </div>
+                <div class="mc-segmented" role="group" aria-label="Сортировка турнирной таблицы">
+                  <button
+                    type="button"
+                    class="mc-seg-btn is-active"
+                    data-standings-sort="position"
+                    data-cursor="hover"
+                    aria-pressed="true"
+                  >
+                    Таблица
+                  </button>
+                  <button
+                    type="button"
+                    class="mc-seg-btn"
+                    data-standings-sort="gd"
+                    data-cursor="hover"
+                    aria-pressed="false"
+                  >
+                    Разница
+                  </button>
+                  <button
+                    type="button"
+                    class="mc-seg-btn"
+                    data-standings-sort="gf"
+                    data-cursor="hover"
+                    aria-pressed="false"
+                  >
+                    Атака
+                  </button>
+                </div>
+              </div>
+
+              <div class="standings-table-wrap">
+                <table class="standings-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="col-pos">#</th>
+                      <th scope="col" class="col-team">Команда</th>
+                      <th scope="col" class="col-num" title="Игры">И</th>
+                      <th scope="col" class="col-num" title="Победы">В</th>
+                      <th scope="col" class="col-num" title="Ничьи">Н</th>
+                      <th scope="col" class="col-num" title="Поражения">П</th>
+                      <th scope="col" class="col-goals" title="Забитые и пропущенные мячи">Мячи</th>
+                      <th scope="col" class="col-gd" title="Разница мячей">РМ</th>
+                      <th scope="col" class="col-pts" title="Очки">О</th>
+                    </tr>
+                  </thead>
+                  <tbody id="standings-tbody"></tbody>
+                </table>
+              </div>
+
+              <div class="standings-legend">
+                <span><strong class="legend-code is-champ">ЛЧ</strong> 1-е место — Чемпион и ЛЧ</span>
+                <span aria-hidden="true">·</span>
+                <span><strong class="legend-code is-euro">ЕК</strong> 2–3-е — Еврокубки</span>
+                <span aria-hidden="true">·</span>
+                <span><strong class="legend-code is-playoff">ПМ</strong> 14-е — Переходные</span>
+                <span aria-hidden="true">·</span>
+                <span><strong class="legend-code is-rel">ВЛ</strong> 15–16-е — Вылет</span>
+              </div>
+            </section>
+
+            <!-- Right: FC Slavia-Mozyr Match Calendar -->
+            <section
+              id="match-calendar-panel"
+              class="mc-panel calendar-panel"
+              aria-labelledby="calendar-title"
+            >
+              <div class="mc-panel-head calendar-head">
+                <div>
+                  <h3 id="calendar-title" class="mc-panel-title">
+                    Календарь матчей
+                  </h3>
+                  <p class="mc-panel-sub">
+                    Ближайшие игры чемпионата, Кубок Беларуси 2026/27 и результаты осени
+                  </p>
+                </div>
+              </div>
+
+              <div class="calendar-filters" role="group" aria-label="Фильтр календаря матчей">
+                <button
+                  type="button"
+                  class="mc-seg-btn is-active"
+                  data-calendar-filter="all"
+                  data-cursor="hover"
+                  aria-pressed="true"
+                >
+                  Все
+                </button>
+                <button
+                  type="button"
+                  class="mc-seg-btn"
+                  data-calendar-filter="upcoming"
+                  data-cursor="hover"
+                  aria-pressed="false"
+                >
+                  Ближайшие
+                </button>
+                <button
+                  type="button"
+                  class="mc-seg-btn"
+                  data-calendar-filter="finished"
+                  data-cursor="hover"
+                  aria-pressed="false"
+                >
+                  Результаты
+                </button>
+                <button
+                  type="button"
+                  class="mc-seg-btn"
+                  data-calendar-filter="home"
+                  data-cursor="hover"
+                  aria-pressed="false"
+                >
+                  Дома
+                </button>
+                <button
+                  type="button"
+                  class="mc-seg-btn"
+                  data-calendar-filter="away"
+                  data-cursor="hover"
+                  aria-pressed="false"
+                >
+                  В гостях
+                </button>
+              </div>
+
+              <div id="calendar-opponent-banner" class="calendar-opponent-banner" hidden></div>
+              <div id="match-calendar-list" class="match-calendar-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- SECTION 4: INTERACTIVE PLAYER CAROUSEL & TACTICAL PINS -->
+        <section id="squad" class="section squad-section" aria-labelledby="squad-heading">
+          <div class="squad-header">
+            <div class="section-heading-block">
+              <span class="section-index">03. Основной состав</span>
+              <h2 id="squad-heading" class="section-title mask-box">
+                <span class="mask-inner">Игроки «Славии-Мозырь»</span>
+              </h2>
+            </div>
+
+            <div class="carousel-controls-bar">
+              <div class="carousel-counter mono-accent" aria-live="polite">
+                <span id="carousel-current">01</span>
+                <span class="counter-slash">/</span>
+                <span id="carousel-total">10</span>
+              </div>
+
+              <button
+                type="button"
+                id="btn-autoplay"
+                class="btn-icon-text"
+                data-cursor="hover"
+                aria-pressed="true"
+                aria-label="Пауза автопрокрутки карусели"
+              >
+                <span id="autoplay-label">Авто: вкл</span>
+              </button>
+
+              <div class="carousel-arrows">
+                <button
+                  type="button"
+                  id="btn-prev-player"
+                  class="btn-circle"
+                  data-cursor="hover"
+                  aria-label="Предыдущий игрок"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path
+                      d="M12.5 5 7.5 10l5 5"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  id="btn-next-player"
+                  class="btn-circle"
+                  data-cursor="hover"
+                  aria-label="Следующий игрок"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path
+                      d="M7.5 5 12.5 10l-5 5"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Track & Clean Roster Index Strip -->
+          <div class="carousel-progress-shell">
+            <div class="carousel-progress-track" aria-hidden="true">
+              <div id="carousel-progress-fill" class="carousel-progress-fill"></div>
+            </div>
+            <div
+              id="carousel-dots"
+              class="carousel-dots"
+              role="tablist"
+              aria-label="Список игроков"
+            ></div>
+          </div>
+
+          <!-- Split Stage: 3D Tilt Photographic Portrait + Pins (Left) & Editorial Dossier (Right) -->
+          <div class="player-showcase-grid">
+            <div
+              id="player-viewport"
+              class="player-viewport"
+              data-cursor="drag"
+              tabindex="0"
+              aria-roledescription="carousel"
+              aria-label="Карусель игроков ФК Славия-Мозырь. Перетаскивайте карточку или используйте стрелки клавиатуры."
+            >
+              <div id="player-card-3d" class="player-card-3d">
+                <div class="player-card-sheen" id="player-card-sheen" aria-hidden="true"></div>
+                <div id="player-plate" class="player-plate"></div>
+                <!-- Interactive Pins Overlay -->
+                <div
+                  id="player-pins"
+                  class="player-pins"
+                  aria-label="Интерактивные точки характеристик игрока"
+                ></div>
+                <div class="player-card-footer">
+                  <span class="drag-hint">Перетащите или используйте ← / →</span>
+                  <button
+                    type="button"
+                    id="btn-open-player-modal"
+                    class="btn-inspect-inline"
+                    data-cursor="inspect"
+                  >
+                    Открыть досье
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Linked Player Editorial Dossier -->
+            <div id="player-dossier" class="player-dossier" aria-live="polite">
+              <div class="dossier-head">
+                <div class="dossier-number-wrap">
+                  <span id="dossier-number" class="dossier-number mono-accent">09</span>
+                </div>
+                <div class="dossier-identity">
+                  <div id="dossier-role" class="dossier-role">Полузащитник · 174 см</div>
+                  <h3 id="dossier-name" class="dossier-name mask-box">
+                    <span class="mask-inner">Александр Батищев</span>
+                  </h3>
+                </div>
+              </div>
+
+              <p id="dossier-bio" class="dossier-bio"></p>
+
+              <!-- Architectural Editorial Ledger Highlighted by Pins -->
+              <div id="dossier-cards" class="dossier-cards"></div>
+
+              <div class="dossier-actions">
+                <button
+                  type="button"
+                  id="btn-player-details"
+                  class="btn-primary sweep-host"
+                  data-cursor="hover"
+                >
+                  <span>Полное досье игрока</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: CLUB CHRONICLE & STADIUM «ЮНОСТЬ» -->
+        <section
+          id="chronicle"
+          class="section chronicle-section"
+          aria-labelledby="chronicle-heading"
+        >
+          <div class="chronicle-header">
+            <div class="section-heading-block">
+              <span class="section-index">04. Хроника и стадион</span>
+              <h2 id="chronicle-heading" class="section-title mask-box">
+                <span class="mask-inner">От «Полесья» 1987 года до бронзы 2025</span>
+              </h2>
+            </div>
+
+            <div class="chronicle-tabs" role="tablist" aria-label="Разделы о клубе">
+              <button
+                type="button"
+                class="tab-btn is-active"
+                role="tab"
+                aria-selected="true"
+                data-chronicle-tab="history"
+                data-cursor="hover"
+              >
+                История клуба
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                aria-selected="false"
+                data-chronicle-tab="stadium"
+                data-cursor="hover"
+              >
+                Стадион «Юность»
+              </button>
+            </div>
+          </div>
+
+          <div id="chronicle-history-panel" class="chronicle-panel">
+            <div class="chronicle-feature-split">
+              <figure class="chronicle-media">
+                <div class="chronicle-media-frame sweep-host" data-cursor="hover">
+                  <img
+                    src="/src/assets/images/club_heritage_tunnel_1795674872466.jpg"
+                    alt="Выход на газон стадиона под светом вечерних прожекторов"
+                    referrerpolicy="no-referrer"
+                  />
+                  <span class="chronicle-media-glare" aria-hidden="true"></span>
+                  <span class="chronicle-media-sheen" aria-hidden="true"></span>
+                  <span class="chronicle-media-corners" aria-hidden="true"></span>
+                </div>
+                <figcaption>
+                  От заводской команды «Полесье» до двух «золотых дублей» и возвращения на пьедестал Беларуси.
+                </figcaption>
+              </figure>
+              <div id="history-timeline" class="history-timeline"></div>
+            </div>
+          </div>
+
+          <div id="chronicle-stadium-panel" class="chronicle-panel" hidden>
+            <div class="chronicle-feature-split stadium-split">
+              <figure class="chronicle-media">
+                <div class="chronicle-media-frame sweep-host" data-cursor="hover">
+                  <img
+                    src="/src/assets/images/stadium_yunost_night_1795674870952.jpg"
+                    alt="Вечерний матч на стадионе «Юность» в Мозыре под светом прожекторов"
+                    referrerpolicy="no-referrer"
+                  />
+                  <span class="chronicle-media-glare" aria-hidden="true"></span>
+                  <span class="chronicle-media-sheen" aria-hidden="true"></span>
+                  <span class="chronicle-media-corners" aria-hidden="true"></span>
+                </div>
+                <figcaption>
+                  Стадион «Юность», г. Мозырь, ул. Янки Купалы, 26А — домашняя крепость красно-чёрных с 1991 года.
+                </figcaption>
+              </figure>
+              <div id="stadium-grid" class="stadium-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        </div>
+
+        <!-- DEDICATED SUBPAGES (Hydrated by PagesController) -->
+        <div id="page-news" class="page-view" data-page="news" hidden></div>
+        <div id="page-history" class="page-view" data-page="history" hidden></div>
+        <div id="page-partners" class="page-view" data-page="partners" hidden></div>
+
+        <!-- Quiet Internal Footer -->
+        <footer class="site-footer">
+          <div class="footer-brand">
+            <img
+              class="footer-crest"
+              src="/assets/aistudio/gerb-dark_766805bf.jpg"
+              alt="Герб ФК «Славия-Мозырь»"
+              referrerpolicy="no-referrer"
+            />
+            <div class="footer-brand-copy">
+              <span class="footer-club">ФК «Славия-Мозырь»</span>
+              <span class="footer-sub">Мозырь · Стадион «Юность» · Основан в 1987 году</span>
+            </div>
+          </div>
+          <div class="footer-links">
+            <button type="button" data-page-link="home" data-cursor="hover">
+              Главная
+            </button>
+            <button type="button" data-page-link="home" data-scroll-target="matchcenter" data-cursor="hover">
+              Матч-центр
+            </button>
+            <button type="button" data-page-link="news" data-cursor="hover">
+              Новости
+            </button>
+            <button type="button" data-page-link="history" data-cursor="hover">
+              История
+            </button>
+            <button type="button" data-page-link="partners" data-cursor="hover">
+              Партнёры
+            </button>
+          </div>
+        </footer>
+      </main>
+
+      <!-- Accessible Lightbox / Detail Modal (Players & Trophies) -->
+      <div
+        id="detail-modal"
+        class="detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        hidden
+      >
+        <div class="modal-backdrop" id="modal-backdrop"></div>
+        <div class="modal-dialog" id="modal-dialog" tabindex="-1">
+          <button
+            type="button"
+            id="modal-close"
+            class="modal-close"
+            data-cursor="hover"
+            aria-label="Закрыть окно"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6 6 18"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+          <div id="modal-body" class="modal-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/index.ts"></script>
+  </body>
+</html>
