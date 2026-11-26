@@ -3,6 +3,7 @@ import stadiumYunostImg from './assets/images/stadium_yunost_night_1795674870952
 import {
   CLUB_CREST_SRC,
   CLUB_HISTORY,
+  CLUB_SOCIALS,
   CLUB_TROPHIES,
   STADIUM_FACTS,
   type TrophyData,
@@ -104,6 +105,7 @@ class SlaviaPortalApp {
     this.pages.setReducedMotion(this.reducedMotion);
 
     this.hydrateHomeMediaAssets();
+    this.renderSocialLinks();
     this.renderTrophyDock();
     this.renderChronicle();
     this.bindNavigationAndControls();
@@ -134,6 +136,41 @@ class SlaviaPortalApp {
       .forEach((img) => {
         img.src = CLUB_CREST_SRC;
       });
+  }
+
+  private renderSocialLinks(): void {
+    const buildLinks = (withTooltip: boolean): string =>
+      CLUB_SOCIALS.map(
+        (item) => `
+        <a
+          href="${item.url.replace(/&/g, '&amp;')}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="social-icon-btn"
+          style="--social-accent: ${item.brandAccent};"
+          data-cursor="hover"
+          aria-label="${item.label} — ФК «Славия-Мозырь»"
+          title="${item.label}"
+        >
+          ${item.svg}
+          ${withTooltip ? `<span class="social-tooltip" aria-hidden="true">${item.label}</span>` : ''}
+        </a>`
+      ).join('');
+
+    const railEl = document.getElementById('social-rail');
+    if (railEl) {
+      railEl.innerHTML = `<span class="social-rail-line" aria-hidden="true"></span>${buildLinks(true)}<span class="social-rail-line" aria-hidden="true"></span>`;
+    }
+
+    const footerEl = document.getElementById('footer-socials');
+    if (footerEl) {
+      footerEl.innerHTML = buildLinks(false);
+    }
+
+    const mobileEl = document.getElementById('mobile-socials');
+    if (mobileEl) {
+      mobileEl.innerHTML = buildLinks(false);
+    }
   }
 
   private async bootSequence(): Promise<void> {

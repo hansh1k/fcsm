@@ -156,7 +156,7 @@ export const SQUAD_PLAYERS: PlayerData[] = [
     role: 'Полузащитник',
     birthDate: '14.09.1991',
     accentHue: '#d91e2a',
-    photoSrc: resolvePublicAsset('assets/aistudio/__________________1ac8e59f.jpg'),
+    photoSrc: resolvePublicAsset('assets/aistudio/__________________dba132bb.jpg'),
     photoPosition: '50% 10%',
     dossier: [
       {key: 'role', title: 'Амплуа', value: 'Полузащитник'},
@@ -202,7 +202,7 @@ export const SQUAD_PLAYERS: PlayerData[] = [
     role: 'Полузащитник',
     birthDate: '15.04.1996',
     accentHue: '#f2c94c',
-    photoSrc: resolvePublicAsset('assets/aistudio/__________________dba132bb.jpg'),
+    photoSrc: resolvePublicAsset('assets/aistudio/__________________1ac8e59f.jpg'),
     photoPosition: '50% 10%',
     dossier: [
       {key: 'role', title: 'Амплуа', value: 'Полузащитник'},
@@ -267,20 +267,20 @@ export const SQUAD_PLAYERS: PlayerData[] = [
     firstName: 'Андрей',
     lastName: 'Соловей',
     jerseyLabel: 'СОЛОВЕЙ',
-    number: '31',
+    number: '13',
     role: 'Нападающий',
     birthDate: '13.12.1994',
     accentHue: '#f2c94c',
-    photoSrc: resolvePublicAsset('assets/aistudio/_______________d273abad.jpg'),
+    photoSrc: resolvePublicAsset('assets/aistudio/_______________c54edb18.jpg'),
     photoPosition: '50% 10%',
     dossier: [
       {key: 'role', title: 'Амплуа', value: 'Нападающий'},
-      {key: 'number', title: 'Игровой номер', value: '№ 31'},
+      {key: 'number', title: 'Игровой номер', value: '№ 13'},
       {key: 'birthDate', title: 'Дата рождения', value: '13.12.1994'},
     ],
     pins: [
       {id: 'p1', dossierKey: 'role', label: 'Нападающий', shortTag: 'НАП', x: 18, y: 21},
-      {id: 'p2', dossierKey: 'number', label: 'Номер № 31', shortTag: '31', x: 75, y: 68},
+      {id: 'p2', dossierKey: 'number', label: 'Номер № 13', shortTag: '13', x: 75, y: 68},
       {id: 'p3', dossierKey: 'birthDate', label: '13.12.1994', shortTag: '1994', x: 82, y: 23},
     ],
   },
@@ -294,7 +294,7 @@ export const SQUAD_PLAYERS: PlayerData[] = [
     role: 'Полузащитник',
     birthDate: '30.07.1995',
     accentHue: '#d91e2a',
-    photoSrc: resolvePublicAsset('assets/aistudio/_______________c54edb18.jpg'),
+    photoSrc: resolvePublicAsset('assets/aistudio/_______________d273abad.jpg'),
     photoPosition: '50% 10%',
     dossier: [
       {key: 'role', title: 'Амплуа', value: 'Полузащитник'},
@@ -442,3 +442,71 @@ export const STADIUM_FACTS: StadiumFact[] = [
     note: 'Легендарный матч 1996 года против минского «Динамо», вошедший в историю белорусского футбола.',
   },
 ];
+
+export interface SocialLinkItem {
+  id: string;
+  label: string;
+  url: string;
+  brandAccent: string;
+  svg: string;
+}
+
+export const CLUB_SOCIALS: SocialLinkItem[] = [
+  {
+    id: 'telegram',
+    label: 'Telegram',
+    url: 'https://t.me/FCSlaviaMozyr',
+    brandAccent: '#2AABEE',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.44 3.56a1.1 1.1 0 0 0-1.15-.18L2.93 10.22a1.05 1.05 0 0 0 .06 1.98l4.38 1.41 1.69 5.31a.9.9 0 0 0 1.48.37l2.44-2.38 4.41 3.24a1.1 1.1 0 0 0 1.72-.66l2.63-14.84a1.1 1.1 0 0 0-.3-1.09ZM9.58 14.23l8.06-6.98-6.43 7.82-.32 2.94-1.31-3.78Z"/></svg>`,
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    url: 'https://www.instagram.com/fcslavia/',
+    brandAccent: '#E1306C',
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r="1.15" fill="currentColor" stroke="none"/></svg>`,
+  },
+  {
+    id: 'vk',
+    label: 'ВКонтакте',
+    url: 'https://vk.ru/fcslaviaby',
+    brandAccent: '#0077FF',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.92 17.6c-6.2 0-9.74-4.26-9.89-11.35h3.11c.1 5.2 2.4 7.4 4.22 7.85V6.25h2.93v4.48c1.79-.19 3.68-2.23 4.32-4.48h2.93c-.49 2.77-2.54 4.81-4 5.65 1.46.68 3.8 2.46 4.69 5.7h-3.22c-.69-2.16-2.41-3.83-4.69-4.05v4.05h-.4Z"/></svg>`,
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    url: 'https://www.tiktok.com/@fcslaviaby?_t=8fSi55Tevzi&_r=1',
+    brandAccent: '#FE2C55',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A4.46 4.46 0 0 1 15.4 3h-2.96v12.4a2.6 2.6 0 1 1-1.84-2.48V9.9a5.55 5.55 0 1 0 4.8 5.5V9.13a7.33 7.33 0 0 0 4.28 1.37V7.58a4.48 4.48 0 0 1-3.08-1.76Z"/></svg>`,
+  },
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    url: 'https://www.youtube.com/channel/UCq43JnQptMG8itXEZf5Hz1g',
+    brandAccent: '#FF0000',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.58 7.19a2.51 2.51 0 0 0-1.77-1.78C18.25 5 12 5 12 5s-6.25 0-7.81.41a2.51 2.51 0 0 0-1.77 1.78A26.4 26.4 0 0 0 2 12a26.4 26.4 0 0 0 .42 4.81 2.51 2.51 0 0 0 1.77 1.78C5.75 19 12 19 12 19s6.25 0 7.81-.41a2.51 2.51 0 0 0 1.77-1.78A26.4 26.4 0 0 0 22 12a26.4 26.4 0 0 0-.42-4.81ZM10 15.05V8.95L15.27 12 10 15.05Z"/></svg>`,
+  },
+  {
+    id: 'viber',
+    label: 'Viber',
+    url: 'https://invite.viber.com/?g2=AQAOiqrt9AVVGEn2DGyKHWyZwk1D8AHJ10z2SCnQGC8zaeyhoSSZ96%2FFP9pKXayh%22&lang=ru',
+    brandAccent: '#7360F2',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.24 2.5C6.8 2.5 3.3 5.72 3.3 10.67c0 2.75 1.15 5.05 3.16 6.45v3.55l3.27-1.83c.8.18 1.65.28 2.51.28 5.44 0 8.94-3.22 8.94-8.45S17.68 2.5 12.24 2.5Zm4.07 11.73c-.21.58-1.22 1.12-1.7 1.16-.45.04-.87.2-2.95-.61-2.5-.97-4.09-3.53-4.21-3.7-.12-.16-1-1.34-1-2.55 0-1.22.63-1.82.86-2.06.22-.25.49-.31.65-.31h.47c.15 0 .35-.05.55.42.21.49.7 1.7.76 1.83.06.12.1.27.02.43-.08.16-.12.27-.24.41-.12.14-.26.32-.37.43-.12.12-.25.26-.11.5.14.25.63 1.04 1.36 1.68.93.83 1.72 1.09 1.96 1.21.25.12.39.1.54-.06.14-.16.62-.72.79-.97.16-.25.33-.21.55-.12.22.08 1.43.67 1.68.8.24.12.41.18.47.28.06.11.06.6-.15 1.18Z"/></svg>`,
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    url: 'https://www.facebook.com/fcslaviaby/',
+    brandAccent: '#1877F2',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.85 21v-8.2h2.75l.41-3.2h-3.16V7.55c0-.93.26-1.56 1.59-1.56h1.7V3.13A22.7 22.7 0 0 0 14.67 3c-2.45 0-4.13 1.5-4.13 4.24V9.6H7.78v3.2h2.76V21h3.31Z"/></svg>`,
+  },
+  {
+    id: 'ok',
+    label: 'Одноклассники',
+    url: 'https://ok.ru/fcslaviaby',
+    brandAccent: '#EE8208',
+    svg: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a4.3 4.3 0 1 0 0 8.6A4.3 4.3 0 0 0 12 3Zm0 6.1a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Zm4.7 3.74a1.25 1.25 0 0 0-1.74-.28 5.25 5.25 0 0 1-5.92 0 1.25 1.25 0 0 0-1.45 2.03 7.6 7.6 0 0 0 2.9 1.27l-2.34 2.86a1.25 1.25 0 1 0 1.94 1.58L12 17.95l1.91 2.35a1.25 1.25 0 1 0 1.94-1.58l-2.34-2.86a7.6 7.6 0 0 0 2.9-1.27 1.25 1.25 0 0 0 .29-1.75Z"/></svg>`,
+  },
+];
+
