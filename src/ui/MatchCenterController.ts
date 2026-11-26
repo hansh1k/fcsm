@@ -10,7 +10,6 @@ import {
 import {triggerLightSweep} from './animations.ts';
 
 type CalendarFilter = 'all' | 'upcoming' | 'finished' | 'home' | 'away';
-type TableSortKey = 'position' | 'points' | 'gd' | 'gf';
 
 const FORM_LABEL_MAP: Record<FormLetter, {ru: string; title: string; cls: string}> = {
   W: {ru: 'В', title: 'Победа', cls: 'is-win'},
@@ -40,7 +39,6 @@ export class MatchCenterController {
   private reducedMotion = false;
 
   private activeFilter: CalendarFilter = 'all';
-  private activeSort: TableSortKey = 'position';
   private selectedOpponentId: string | null = null;
   private expandedMatchId: string | null = SLAVIA_MATCH_CALENDAR[0]?.id ?? null;
 
@@ -164,14 +162,6 @@ export class MatchCenterController {
           <span class="announce-fact-label">Арена и трибуны</span>
           <p>${m.stadiumNote}</p>
         </div>
-        <div class="announce-fact">
-          <span class="announce-fact-label">Турнирная интрига</span>
-          <p>${m.intrigue}</p>
-        </div>
-        <div class="announce-fact">
-          <span class="announce-fact-label">Домашний ритм</span>
-          <p>${m.formNote}</p>
-        </div>
       </div>
     `;
   }
@@ -212,27 +202,11 @@ export class MatchCenterController {
     this.countdownTimer = window.setInterval(update, 1000);
   }
 
-  private getSortedStandings(): LeagueStandingRow[] {
-    const rows = [...BELARUS_LEAGUE_STANDINGS];
-    if (this.activeSort === 'gd') {
-      rows.sort(
-        (a, b) =>
-          b.goalsFor - b.goalsAgainst - (a.goalsFor - a.goalsAgainst) ||
-          b.points - a.points
-      );
-    } else if (this.activeSort === 'gf') {
-      rows.sort((a, b) => b.goalsFor - a.goalsFor || b.points - a.points);
-    } else if (this.activeSort === 'points') {
-      rows.sort((a, b) => b.points - a.points || a.position - b.position);
-    } else {
-      rows.sort((a, b) => a.position - b.position);
-    }
-    return rows;
-  }
-
   private renderStandings(): void {
     if (!this.standingsBody) return;
-    const rows = this.getSortedStandings();
+    const rows: LeagueStandingRow[] = [...BELARUS_LEAGUE_STANDINGS].sort(
+      (a, b) => a.position - b.position
+    );
 
     this.standingsBody.innerHTML = rows
       .map((row) => {
@@ -433,13 +407,12 @@ export class MatchCenterController {
   }
 
   private bindControls(): void {
-    // Announcement buttons
     document.getElementById('btn-download-ics')?.addEventListener('click', () => {
       this.downloadMatchIcs(
         `${NEXT_MATCH_PREVIEW.homeTeam} — ${NEXT_MATCH_PREVIEW.awayTeam}`,
         NEXT_MATCH_PREVIEW.kickoffIso,
         NEXT_MATCH_PREVIEW.venue,
-        `${NEXT_MATCH_PREVIEW.tournament}, ${NEXT_MATCH_PREVIEW.round}. ${NEXT_MATCH_PREVIEW.intrigue}`
+        `${NEXT_MATCH_PREVIEW.tournament}, ${NEXT_MATCH_PREVIEW.round}. ${NEXT_MATCH_PREVIEW.stadiumNote}`
       );
       const btn = document.getElementById('btn-download-ics');
       if (btn) triggerLightSweep(btn, this.reducedMotion);
@@ -450,24 +423,6 @@ export class MatchCenterController {
       calEl?.scrollIntoView({
         behavior: this.reducedMotion ? 'auto' : 'smooth',
         block: 'nearest',
-      });
-    });
-
-    // Standings sort buttons
-    const sortBtns = document.querySelectorAll<HTMLButtonElement>(
-      '[data-standings-sort]'
-    );
-    sortBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.standingsSort as TableSortKey | undefined;
-        if (!key) return;
-        this.activeSort = key;
-        sortBtns.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('is-active', active);
-          b.setAttribute('aria-pressed', String(active));
-        });
-        this.renderStandings();
       });
     });
 

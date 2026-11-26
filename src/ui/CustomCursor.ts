@@ -26,6 +26,10 @@ export class CustomCursor {
   private overrideMode: CursorMode | null = null;
   private reducedMotion = false;
   private rafId: number | null = null;
+  private boundPointerMove: ((e: PointerEvent) => void) | null = null;
+  private boundPointerDown: (() => void) | null = null;
+  private boundPointerUp: (() => void) | null = null;
+  private boundMouseLeave: (() => void) | null = null;
 
   constructor() {
     this.el = document.getElementById('custom-cursor')!;
@@ -55,38 +59,40 @@ export class CustomCursor {
   }
 
   private bindEvents(): void {
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        this.targetX = e.clientX;
-        this.targetY = e.clientY;
-        if (!this.visible) {
-          this.visible = true;
-          this.currentX = e.clientX;
-          this.currentY = e.clientY;
-          this.el.classList.add('is-visible');
-        }
-        const target = e.target as HTMLElement | null;
-        const holder = target?.closest<HTMLElement>('[data-cursor]');
-        const detected = (holder?.dataset.cursor as CursorMode) || 'default';
-        this.mode = detected;
-        if (!this.overrideMode) {
-          this.applyMode(detected);
-        }
-      },
-      {passive: true}
-    );
-
-    window.addEventListener('pointerdown', () => {
+    this.boundPointerMove = (e: PointerEvent) => {
+      this.targetX = e.clientX;
+      this.targetY = e.clientY;
+      if (!this.visible) {
+        this.visible = true;
+        this.currentX = e.clientX;
+        this.currentY = e.clientY;
+        this.el.classList.add('is-visible');
+      }
+      const target = e.target as HTMLElement | null;
+      const holder = target?.closest<HTMLElement>('[data-cursor]');
+      const detected = (holder?.dataset.cursor as CursorMode) || 'default';
+      this.mode = detected;
+      if (!this.overrideMode) {
+        this.applyMode(detected);
+      }
+    };
+    this.boundPointerDown = () => {
       this.el.classList.add('is-down');
-    });
-    window.addEventListener('pointerup', () => {
+    };
+    this.boundPointerUp = () => {
       this.el.classList.remove('is-down');
-    });
-    document.addEventListener('mouseleave', () => {
+    };
+    this.boundMouseLeave = () => {
       this.visible = false;
       this.el.classList.remove('is-visible');
+    };
+
+    window.addEventListener('pointermove', this.boundPointerMove, {
+      passive: true,
     });
+    window.addEventListener('pointerdown', this.boundPointerDown);
+    window.addEventListener('pointerup', this.boundPointerUp);
+    document.addEventListener('mouseleave', this.boundMouseLeave);
   }
 
   private applyMode(next: CursorMode): void {
@@ -106,6 +112,18 @@ export class CustomCursor {
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
+    }
+    if (this.boundPointerMove) {
+      window.removeEventListener('pointermove', this.boundPointerMove);
+    }
+    if (this.boundPointerDown) {
+      window.removeEventListener('pointerdown', this.boundPointerDown);
+    }
+    if (this.boundPointerUp) {
+      window.removeEventListener('pointerup', this.boundPointerUp);
+    }
+    if (this.boundMouseLeave) {
+      document.removeEventListener('mouseleave', this.boundMouseLeave);
     }
     document.body.classList.remove('has-custom-cursor');
   }

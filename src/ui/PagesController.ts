@@ -1,10 +1,10 @@
+import {CLUB_CREST_SRC} from '../data/clubData.ts';
 import {
   CLUB_NAME_CHRONOLOGY,
   CLUB_NEWS,
   CLUB_PARTNERS,
   CLUB_RECORDS,
   HISTORY_ERAS,
-  PARTNERSHIP_DIRECTIONS,
   type NewsArticle,
   type NewsCategory,
   type PageId,
@@ -17,19 +17,43 @@ interface PagesControllerCallbacks {
   onBindMediaFrames: (root: HTMLElement) => void;
 }
 
+interface ResolvedRoute {
+  page: PageId;
+  scrollTargetId?: string;
+}
+
 const PAGE_TITLES: Record<PageId, string> = {
   home: 'ФК «Славия-Мозырь» — Интерактивный портал',
   news: 'Новости — ФК «Славия-Мозырь»',
   history: 'История клуба — ФК «Славия-Мозырь»',
   partners: 'Партнёры — ФК «Славия-Мозырь»',
+  'not-found': '404 — Страница не найдена · ФК «Славия-Мозырь»',
 };
 
-const VALID_PAGES: PageId[] = ['home', 'news', 'history', 'partners'];
+const SUBPAGE_IDS = new Set<PageId>(['news', 'history', 'partners']);
+const HOME_SECTION_ANCHORS = new Set([
+  'hero',
+  'trophies',
+  'matchcenter',
+  'squad',
+  'chronicle',
+]);
+
+const PHOTO_SLOT_MARKUP = `
+  <div class="photo-slot-inner" aria-hidden="true">
+    <svg class="photo-slot-icon" viewBox="0 0 24 24" fill="none">
+      <rect x="3" y="5" width="18" height="14" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="8.5" cy="10" r="1.5" stroke="currentColor" stroke-width="1.4" />
+      <path d="m21 16-4.8-4.8a1.2 1.2 0 0 0-1.7 0L8 17.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <span class="photo-slot-label">Окно для фото</span>
+  </div>
+`;
 
 /**
- * Multi-page router and interactive renderer for News, Club History, and Partners pages.
+ * Multi-page router and interactive renderer for News, Club History, Partners, and 404 pages.
  * Keeps the persistent WebGL 3D background stage, custom cursor, and shared navigation alive
- * while transitioning smoothly between full pages with URL hash sync and browser Back/Forward support.
+ * while transitioning smoothly between full pages with URL hash/history sync.
  */
 export class PagesController {
   private readonly callbacks: PagesControllerCallbacks;
@@ -37,6 +61,7 @@ export class PagesController {
 
   private currentPage: PageId = 'home';
   private reducedMotion = false;
+  private initialScrollTargetId: string | undefined;
 
   // News page state
   private newsCategory: 'all' | NewsCategory = 'all';
@@ -45,7 +70,7 @@ export class PagesController {
   // History page state
   private activeEraId = 'all';
 
-  private readonly boundHashChange: () => void;
+  private readonly boundRouteSync: () => void;
 
   constructor(callbacks: PagesControllerCallbacks) {
     this.callbacks = callbacks;
@@ -53,18 +78,27 @@ export class PagesController {
     this.renderNewsPageShell();
     this.renderHistoryPageShell();
     this.renderPartnersPageShell();
+    this.renderNotFoundPageShell();
 
-    this.boundHashChange = () => {
-      const target = this.resolvePageFromHash();
-      if (target !== this.currentPage) {
-        this.navigateTo(target, {updateHash: false});
+    this.boundRouteSync = () => {
+      const target = this.resolveRouteFromLocation();
+      if (target.page !== this.currentPage || target.scrollTargetId) {
+        this.navigateTo(target.page, {
+          updateHash: false,
+          scrollTargetId: target.scrollTargetId,
+        });
       }
     };
-    window.addEventListener('hashchange', this.boundHashChange);
+    window.addEventListener('hashchange', this.boundRouteSync);
+    window.addEventListener('popstate', this.boundRouteSync);
 
-    // Apply initial page from URL hash if user opened a deep link directly
-    const initial = this.resolvePageFromHash();
-    this.navigateTo(initial, {updateHash: false, animate: false});
+    // Apply initial route from URL pathname & hash (supports deep links and custom 404)
+    const initial = this.resolveRouteFromLocation();
+    this.initialScrollTargetId = initial.scrollTargetId;
+    this.navigateTo(initial.page, {
+      updateHash: false,
+      animate: false,
+    });
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -75,12 +109,62 @@ export class PagesController {
     return this.currentPage;
   }
 
-  private resolvePageFromHash(): PageId {
-    const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-    if (VALID_PAGES.includes(raw as PageId)) {
-      return raw as PageId;
+  public consumeInitialScrollTarget(): string | undefined {
+    const target = this.initialScrollTargetId;
+    this.initialScrollTargetId = undefined;
+    return target;
+  }
+
+  private getAppBasePathname(): string {
+    const pathname = window.location.pathname;
+    if (window.location.hostname.endsWith('.github.io')) {
+      const segments = pathname.split('/').filter(Boolean);
+      if (segments.length >= 1) {
+        return `/${segments[0]}/`;
+      }
     }
-    return 'home';
+    return '/';
+  }
+
+  private isValidRootPathname(pathname: string): boolean {
+    const base = this.getAppBasePathname();
+    const baseNoSlash = base.length > 1 ? base.slice(0, -1) : '';
+    return (
+      pathname === base ||
+      pathname === `${base}index.html` ||
+      (baseNoSlash !== '' && pathname === baseNoSlash)
+    );
+  }
+
+  private resolveRouteFromLocation(): ResolvedRoute {
+    const pathname = window.location.pathname;
+    if (!this.isValidRootPathname(pathname)) {
+      return {page: 'not-found'};
+    }
+
+    const rawHash = window.location.hash.trim();
+    if (!rawHash || rawHash === '#' || rawHash === '#/') {
+      return {page: 'home'};
+    }
+
+    const cleaned = rawHash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
+    if (!cleaned || cleaned === 'home') {
+      return {page: 'home'};
+    }
+    if (SUBPAGE_IDS.has(cleaned as PageId)) {
+      return {page: cleaned as PageId};
+    }
+    if (HOME_SECTION_ANCHORS.has(cleaned)) {
+      return {page: 'home', scrollTargetId: cleaned};
+    }
+    return {page: 'not-found'};
+  }
+
+  private updateNotFoundPathDisplay(): void {
+    const pathEl = document.getElementById('notfound-path');
+    if (!pathEl) return;
+    const rawPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    pathEl.textContent = rawPath || '/404';
   }
 
   /**
@@ -108,6 +192,10 @@ export class PagesController {
       if (isMatch) activeView = view;
     });
 
+    if (page === 'not-found') {
+      this.updateNotFoundPathDisplay();
+    }
+
     // Update topbar & mobile active states
     const pageLinks = document.querySelectorAll<HTMLElement>('[data-page-link]');
     pageLinks.forEach((el) => {
@@ -122,15 +210,18 @@ export class PagesController {
 
     document.title = PAGE_TITLES[page];
 
-    if (updateHash) {
+    if (updateHash && page !== 'not-found') {
       const desiredHash =
         page === 'home'
           ? scrollTargetId
             ? `#${scrollTargetId}`
             : '#/'
           : `#/${page}`;
-      if (window.location.hash !== desiredHash) {
-        window.history.pushState(null, '', desiredHash);
+      const isNonRootPath = !this.isValidRootPathname(window.location.pathname);
+      const basePath = this.getAppBasePathname();
+      const targetUrl = isNonRootPath ? `${basePath}${desiredHash}` : desiredHash;
+      if (isNonRootPath || window.location.hash !== desiredHash) {
+        window.history.pushState(null, '', targetUrl);
       }
     }
 
@@ -180,7 +271,7 @@ export class PagesController {
   }
 
   /* ============================================================
-     PAGE: НОВОСТИ (fcslavia.by/ru/novosti)
+     PAGE: НОВОСТИ
      ============================================================ */
   private renderNewsPageShell(): void {
     const host = document.getElementById('page-news');
@@ -192,16 +283,7 @@ export class PagesController {
       <section class="section subpage-section">
         <header class="subpage-hero">
           <div class="subpage-kicker-row">
-            <span class="section-index">Официальная хроника событий · Сезон 2026</span>
-            <a
-              href="https://fcslavia.by/ru/novosti"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="subpage-source-link"
-              data-cursor="hover"
-            >
-              fcslavia.by/ru/novosti
-            </a>
+            <span class="section-index">Хроника событий · Сезон 2026</span>
           </div>
           <h1 class="subpage-title mask-box">
             <span class="mask-inner">Новости ФК «Славия-Мозырь»</span>
@@ -216,12 +298,15 @@ export class PagesController {
 
         <!-- Featured Editorial Lead Story -->
         <article class="news-featured-card sweep-host" id="news-featured-card">
-          <div class="chronicle-media-frame sweep-host news-featured-media" data-cursor="hover" data-open-news="${leadArticle.id}">
-            <img
-              src="${leadArticle.imageSrc}"
-              alt="${leadArticle.imageAlt}"
-              referrerpolicy="no-referrer"
-            />
+          <div
+            class="chronicle-media-frame sweep-host news-featured-media photo-slot-frame"
+            data-cursor="hover"
+            data-open-news="${leadArticle.id}"
+            role="button"
+            tabindex="0"
+            aria-label="Окно для фото: ${leadArticle.title}"
+          >
+            ${PHOTO_SLOT_MARKUP}
             <span class="chronicle-media-glare" aria-hidden="true"></span>
             <span class="chronicle-media-sheen" aria-hidden="true"></span>
             <span class="chronicle-media-corners" aria-hidden="true"></span>
@@ -327,12 +412,16 @@ export class PagesController {
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div class="subpage-empty">
-          <p>По запросу «${this.newsQuery}» материалов не найдено.</p>
+          <p id="news-empty-msg"></p>
           <button type="button" id="btn-reset-news-search" class="btn-ghost" data-cursor="hover">
             Сбросить фильтр
           </button>
         </div>
       `;
+      const emptyMsg = document.getElementById('news-empty-msg');
+      if (emptyMsg) {
+        emptyMsg.textContent = `По запросу «${this.newsQuery.trim()}» материалов не найдено.`;
+      }
       document
         .getElementById('btn-reset-news-search')
         ?.addEventListener('click', () => {
@@ -352,13 +441,8 @@ export class PagesController {
       .map(
         (article) => `
         <article class="news-card sweep-host" data-open-news="${article.id}" data-cursor="hover" tabindex="0" role="button">
-          <div class="news-card-thumb">
-            <img
-              src="${article.imageSrc}"
-              alt="${article.imageAlt}"
-              style="object-position: ${article.imagePosition ?? '50% 42%'}"
-              referrerpolicy="no-referrer"
-            />
+          <div class="news-card-thumb photo-slot-frame">
+            ${PHOTO_SLOT_MARKUP}
           </div>
           <div class="news-card-content">
             <div class="news-meta-line">
@@ -369,7 +453,7 @@ export class PagesController {
             <h3 class="news-card-title">${article.title}</h3>
             <p class="news-card-lead">${article.lead}</p>
             <div class="news-card-footer">
-              <span>${article.keyFact ? article.keyFact.value : 'Официальный репортаж'}</span>
+              <span>${article.keyFact ? article.keyFact.value : 'Клубный репортаж'}</span>
               <span class="news-read-more">Читать →</span>
             </div>
           </div>
@@ -431,16 +515,16 @@ export class PagesController {
     host.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const target = e.target as HTMLElement | null;
-      const card = target?.closest<HTMLElement>('.news-card[data-open-news]');
-      if (card) {
+      const trigger = target?.closest<HTMLElement>('[data-open-news]');
+      if (trigger && trigger.tagName !== 'BUTTON') {
         e.preventDefault();
-        openArticleById(card.dataset.openNews);
+        openArticleById(trigger.dataset.openNews);
       }
     });
   }
 
   /* ============================================================
-     PAGE: ИСТОРИЯ КЛУБА (fcslavia.by/ru/content/istoriya-kluba)
+     PAGE: ИСТОРИЯ КЛУБА
      ============================================================ */
   private renderHistoryPageShell(): void {
     const host = document.getElementById('page-history');
@@ -490,15 +574,6 @@ export class PagesController {
         <header class="subpage-hero">
           <div class="subpage-kicker-row">
             <span class="section-index">Летопись клуба · 1987 — 2026</span>
-            <a
-              href="https://fcslavia.by/ru/content/istoriya-kluba"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="subpage-source-link"
-              data-cursor="hover"
-            >
-              fcslavia.by/ru/content/istoriya-kluba
-            </a>
           </div>
           <h1 class="subpage-title mask-box">
             <span class="mask-inner">История ФК «Славия-Мозырь»</span>
@@ -638,7 +713,7 @@ export class PagesController {
   }
 
   /* ============================================================
-     PAGE: ПАРТНЁРЫ (fcslavia.by/ru/partners)
+     PAGE: ПАРТНЁРЫ
      ============================================================ */
   private renderPartnersPageShell(): void {
     const host = document.getElementById('page-partners');
@@ -677,34 +752,11 @@ export class PagesController {
       )
       .join('');
 
-    const directionsHtml = PARTNERSHIP_DIRECTIONS.map(
-      (d) => `
-      <article class="stadium-card sweep-host">
-        <div class="stadium-meta-row">
-          <span class="mono-accent">${d.index}</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
-          <span>Формат сотрудничества</span>
-        </div>
-        <h3 class="partner-dir-title">${d.title}</h3>
-        <p class="stadium-note">${d.description}</p>
-        <p class="partner-dir-deliverable">${d.deliverables}</p>
-      </article>`
-    ).join('');
-
     host.innerHTML = `
       <section class="section subpage-section">
         <header class="subpage-hero">
           <div class="subpage-kicker-row">
             <span class="section-index">Официальные спонсоры и бизнес-экосистема</span>
-            <a
-              href="https://fcslavia.by/ru/partners"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="subpage-source-link"
-              data-cursor="hover"
-            >
-              fcslavia.by/ru/partners
-            </a>
           </div>
           <h1 class="subpage-title mask-box">
             <span class="mask-inner">Партнёры ФК «Славия-Мозырь»</span>
@@ -761,14 +813,6 @@ export class PagesController {
                   />
                 </svg>
               </a>
-              <button
-                type="button"
-                class="btn-ghost"
-                id="btn-scroll-partner-form"
-                data-cursor="hover"
-              >
-                Стать партнёром клуба
-              </button>
             </div>
           </div>
         </article>
@@ -777,141 +821,108 @@ export class PagesController {
         <div class="partners-grid">
           ${otherPartnersHtml}
         </div>
-
-        <!-- Partnership Opportunities & Verified Inquiry Form -->
-        <section class="partners-business-split" id="partner-inquiry-section">
-          <div class="partners-directions-col">
-            <div class="section-heading-block">
-              <span class="section-index">Сотрудничество с клубом</span>
-              <h2 class="mc-panel-title partners-sub-heading">
-                Направления коммерческого партнёрства
-              </h2>
-            </div>
-            <div class="partners-directions-list">
-              ${directionsHtml}
-            </div>
-          </div>
-
-          <div class="mc-panel partner-form-panel">
-            <div class="mc-panel-head">
-              <div>
-                <h3 class="mc-panel-title">Запрос на партнёрство</h3>
-                <p class="mc-panel-sub">
-                  Оставьте контакты вашей компании — коммерческий отдел клуба свяжется с вами
-                </p>
-              </div>
-            </div>
-
-            <form id="partner-inquiry-form" class="partner-form" novalidate>
-              <div class="form-field">
-                <label for="pf-company">Название компании</label>
-                <input
-                  type="text"
-                  id="pf-company"
-                  name="company"
-                  required
-                  placeholder="Например, ООО «Полесье-Инвест»"
-                />
-              </div>
-
-              <div class="form-field-row">
-                <div class="form-field">
-                  <label for="pf-name">Контактное лицо</label>
-                  <input
-                    type="text"
-                    id="pf-name"
-                    name="contactName"
-                    required
-                    placeholder="Имя и фамилия"
-                  />
-                </div>
-                <div class="form-field">
-                  <label for="pf-email">Электронная почта</label>
-                  <input
-                    type="email"
-                    id="pf-email"
-                    name="email"
-                    required
-                    placeholder="name@company.by"
-                  />
-                </div>
-              </div>
-
-              <div class="form-field">
-                <label for="pf-format">Интересующий формат</label>
-                <select id="pf-format" name="format">
-                  <option value="stadium">Брендирование стадиона «Юность»</option>
-                  <option value="digital">Цифровые интеграции и медиа</option>
-                  <option value="academy">Поддержка молодёжного футбола</option>
-                  <option value="custom">Индивидуальный спонсорский пакет</option>
-                </select>
-              </div>
-
-              <div class="form-field">
-                <label for="pf-message">Комментарий</label>
-                <textarea
-                  id="pf-message"
-                  name="message"
-                  rows="3"
-                  placeholder="Кратко опишите задачи вашей компании..."
-                ></textarea>
-              </div>
-
-              <p id="pf-feedback" class="partner-form-feedback" aria-live="polite" hidden></p>
-
-              <button type="submit" class="btn-primary sweep-host" data-cursor="hover">
-                <span>Отправить обращение</span>
-              </button>
-            </form>
-          </div>
-        </section>
       </section>
     `;
 
     this.callbacks.onBindMediaFrames(host);
+  }
 
-    host
-      .querySelector('#btn-scroll-partner-form')
-      ?.addEventListener('click', () => {
-        host.querySelector('#partner-inquiry-section')?.scrollIntoView({
-          behavior: this.reducedMotion ? 'auto' : 'smooth',
-          block: 'start',
-        });
-      });
+  /* ============================================================
+     PAGE: 404 — СТРАНИЦА НЕ НАЙДЕНА
+     ============================================================ */
+  private renderNotFoundPageShell(): void {
+    const host = document.getElementById('page-404');
+    if (!host) return;
 
-    const form = host.querySelector<HTMLFormElement>('#partner-inquiry-form');
-    const feedback = host.querySelector<HTMLElement>('#pf-feedback');
-    form?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!feedback) return;
+    host.innerHTML = `
+      <section class="section subpage-section notfound-section" aria-labelledby="notfound-heading">
+        <div class="notfound-card">
+          <div class="notfound-top">
+            <img
+              class="notfound-crest"
+              src="${CLUB_CREST_SRC}"
+              alt="Герб ФК «Славия-Мозырь»"
+              referrerpolicy="no-referrer"
+            />
+            <span class="section-index notfound-kicker">Ошибка маршрута · Вне поля</span>
+          </div>
 
-      const company = (
-        form.querySelector('#pf-company') as HTMLInputElement
-      ).value.trim();
-      const contactName = (
-        form.querySelector('#pf-name') as HTMLInputElement
-      ).value.trim();
-      const email = (
-        form.querySelector('#pf-email') as HTMLInputElement
-      ).value.trim();
+          <div class="notfound-code" aria-hidden="true">404</div>
 
-      if (!company || !contactName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        feedback.hidden = false;
-        feedback.className = 'partner-form-feedback is-error';
-        feedback.textContent =
-          'Пожалуйста, укажите название компании, имя и корректный адрес электронной почты.';
-        return;
-      }
+          <h1 id="notfound-heading" class="subpage-title notfound-title">
+            Страница не найдена
+          </h1>
 
-      feedback.hidden = false;
-      feedback.className = 'partner-form-feedback is-success';
-      feedback.textContent = `Спасибо, ${contactName}! Запрос от «${company}» подготовлен — дублирующие контакты также доступны на fcslavia.by/ru/partners.`;
-      form.reset();
-    });
+          <p class="notfound-lead">
+            Запрошенный адрес не существует или был перемещён. Вернитесь на главную страницу
+            или перейдите в нужный раздел портала ФК «Славия-Мозырь».
+          </p>
+
+          <div class="notfound-path-row">
+            <span class="notfound-path-label">Адрес:</span>
+            <code id="notfound-path" class="notfound-path-code mono-accent">/404</code>
+          </div>
+
+          <div class="notfound-actions">
+            <button
+              type="button"
+              class="btn-primary sweep-host"
+              data-page-link="home"
+              data-cursor="hover"
+            >
+              <span>На главную</span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M4 10h12m-5-5 5 5-5 5"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="btn-ghost"
+              data-page-link="home"
+              data-scroll-target="matchcenter"
+              data-cursor="hover"
+            >
+              Матч-центр
+            </button>
+            <button
+              type="button"
+              class="btn-ghost"
+              data-page-link="news"
+              data-cursor="hover"
+            >
+              Новости
+            </button>
+            <button
+              type="button"
+              class="btn-ghost"
+              data-page-link="history"
+              data-cursor="hover"
+            >
+              История клуба
+            </button>
+            <button
+              type="button"
+              class="btn-ghost"
+              data-page-link="partners"
+              data-cursor="hover"
+            >
+              Партнёры
+            </button>
+          </div>
+        </div>
+      </section>
+    `;
   }
 
   public dispose(): void {
-    window.removeEventListener('hashchange', this.boundHashChange);
+    window.removeEventListener('hashchange', this.boundRouteSync);
+    window.removeEventListener('popstate', this.boundRouteSync);
     this.pageAnims.commitAndCancelAll();
   }
 }

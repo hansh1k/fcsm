@@ -13,6 +13,7 @@ interface TrophyRig {
   trophyMeshGroup: THREE.Group;
   hitProxy: THREE.Mesh;
   metalMat: THREE.MeshStandardMaterial;
+  plaqueMat: THREE.MeshStandardMaterial;
   haloSprite: THREE.Sprite;
   baseY: number;
   hoverAmount: number;
@@ -33,10 +34,16 @@ export class TrophyShowcase3D {
   private readonly disposables: Array<{dispose: () => void}> = [];
   private readonly highlightLight: THREE.PointLight;
 
+  private plinthMat!: THREE.MeshStandardMaterial;
+  private copperTrimMat!: THREE.MeshStandardMaterial;
+  private crimsonAccentMat!: THREE.MeshStandardMaterial;
+  private contactMat!: THREE.MeshBasicMaterial;
+
   private hoveredId: string | null = null;
   private selectedId: string = CLUB_TROPHIES[0].id;
   private reducedMotion = false;
   private visibilityFactor = 0;
+  private presence = 1;
 
   constructor() {
     this.root.name = 'SlaviaTrophyShowcase3D';
@@ -66,32 +73,38 @@ export class TrophyShowcase3D {
       )
     );
 
-    const plinthMat = this.track(
+    this.plinthMat = this.track(
       new THREE.MeshStandardMaterial({
         color: 0x151312,
         metalness: 0.42,
         roughness: 0.45,
+        transparent: true,
+        opacity: 1,
       })
     );
-    const copperTrimMat = this.track(
+    this.copperTrimMat = this.track(
       new THREE.MeshStandardMaterial({
         color: 0xc5794b,
         metalness: 0.88,
         roughness: 0.24,
         bumpMap: brushedTex,
         bumpScale: 0.01,
+        transparent: true,
+        opacity: 1,
       })
     );
-    const crimsonAccentMat = this.track(
+    this.crimsonAccentMat = this.track(
       new THREE.MeshStandardMaterial({
         color: 0xb81824,
         metalness: 0.35,
         roughness: 0.32,
         emissive: 0x2c0307,
         emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 1,
       })
     );
-    const contactMat = this.track(
+    this.contactMat = this.track(
       new THREE.MeshBasicMaterial({
         map: contactTex,
         transparent: true,
@@ -99,15 +112,19 @@ export class TrophyShowcase3D {
         depthWrite: false,
       })
     );
+    const plinthMat = this.plinthMat;
+    const copperTrimMat = this.copperTrimMat;
+    const crimsonAccentMat = this.crimsonAccentMat;
+    const contactMat = this.contactMat;
 
     const total = CLUB_TROPHIES.length;
-    const arcSpan = 5.4;
+    const arcSpan = 3.6;
 
     CLUB_TROPHIES.forEach((trophy, idx) => {
       const normalized = total > 1 ? idx / (total - 1) - 0.5 : 0; // -0.5..0.5
       const x = normalized * arcSpan;
-      const z = -Math.abs(normalized) * 1.35 + (idx % 2 === 0 ? 0.14 : -0.06);
-      const baseY = -0.18 + (0.5 - Math.abs(normalized)) * 0.22;
+      const z = -Math.abs(normalized) * 1.15 + (idx % 2 === 0 ? 0.12 : -0.05);
+      const baseY = -0.14 + (0.5 - Math.abs(normalized)) * 0.2;
 
       const slotGroup = new THREE.Group();
       slotGroup.position.set(x, baseY, z);
@@ -133,6 +150,8 @@ export class TrophyShowcase3D {
           map: plaqueTex,
           roughness: 0.34,
           metalness: 0.45,
+          transparent: true,
+          opacity: 1,
         })
       );
       const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
@@ -155,6 +174,8 @@ export class TrophyShowcase3D {
           bumpScale: 0.012,
           emissive: new THREE.Color(trophy.metalTint),
           emissiveIntensity: 0.05,
+          transparent: true,
+          opacity: 1,
         })
       );
 
@@ -183,12 +204,12 @@ export class TrophyShowcase3D {
       slotGroup.add(haloSprite);
 
       // Dedicated invisible raycast collider box for comfortable hovering
-      const proxyGeo = this.track(new THREE.CylinderGeometry(0.46, 0.48, 1.45, 12));
+      const proxyGeo = this.track(new THREE.CylinderGeometry(0.48, 0.5, 1.52, 12));
       const proxyMat = this.track(
         new THREE.MeshBasicMaterial({visible: false})
       );
       const hitProxy = new THREE.Mesh(proxyGeo, proxyMat);
-      hitProxy.position.y = 0.56;
+      hitProxy.position.y = 0.58;
       hitProxy.userData.trophyId = trophy.id;
       slotGroup.add(hitProxy);
 
@@ -201,6 +222,7 @@ export class TrophyShowcase3D {
         trophyMeshGroup,
         hitProxy,
         metalMat,
+        plaqueMat,
         haloSprite,
         baseY: 0.01,
         hoverAmount: idx === 0 ? 0.55 : 0,
@@ -267,7 +289,7 @@ export class TrophyShowcase3D {
       finial.position.y = 1.19;
       finial.scale.set(0.9, 1.25, 0.45);
       g.add(finial);
-    } else if (silhouette === 'cup') {
+    } else {
       // Wide Belarusian Cup amphora with lid & winged handles
       const profile = [
         new THREE.Vector2(0.0, 0.0),
@@ -308,72 +330,6 @@ export class TrophyShowcase3D {
       const ball = new THREE.Mesh(ballGeo, metalMat);
       ball.position.y = 1.22;
       g.add(ball);
-    } else if (silhouette === 'bronze') {
-      // Sculpted Bronze 2025 Victory Plate / Medallion Obelisk
-      const standGeo = this.track(new THREE.CylinderGeometry(0.14, 0.24, 0.24, 16));
-      const stand = new THREE.Mesh(standGeo, copperMat);
-      stand.position.y = 0.12;
-      g.add(stand);
-
-      const outerRingGeo = this.track(new THREE.TorusGeometry(0.36, 0.048, 18, 48));
-      const outerRing = new THREE.Mesh(outerRingGeo, metalMat);
-      outerRing.position.y = 0.64;
-      outerRing.castShadow = true;
-      g.add(outerRing);
-
-      const discGeo = this.track(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 36));
-      const disc = new THREE.Mesh(discGeo, crimsonMat);
-      disc.rotation.x = Math.PI / 2;
-      disc.position.y = 0.64;
-      g.add(disc);
-
-      const starGeo = this.track(new THREE.OctahedronGeometry(0.16, 0));
-      const star = new THREE.Mesh(starGeo, metalMat);
-      star.position.set(0, 0.64, 0.04);
-      star.scale.set(0.95, 1.35, 0.35);
-      g.add(star);
-
-      // Fluted support struts
-      [-1, 1].forEach((side) => {
-        const strutGeo = this.track(new THREE.BoxGeometry(0.05, 0.36, 0.06));
-        const strut = new THREE.Mesh(strutGeo, metalMat);
-        strut.position.set(side * 0.14, 0.34, 0);
-        strut.rotation.z = side * 0.22;
-        g.add(strut);
-      });
-    } else {
-      // Modern First League Victory Bowl with triple spire accents
-      const profile = [
-        new THREE.Vector2(0.0, 0.0),
-        new THREE.Vector2(0.24, 0.0),
-        new THREE.Vector2(0.16, 0.12),
-        new THREE.Vector2(0.08, 0.36),
-        new THREE.Vector2(0.26, 0.66),
-        new THREE.Vector2(0.34, 0.88),
-        new THREE.Vector2(0.28, 0.9),
-        new THREE.Vector2(0.18, 0.66),
-        new THREE.Vector2(0.0, 0.56),
-      ];
-      const bowlGeo = this.track(new THREE.LatheGeometry(profile, 28));
-      const bowl = new THREE.Mesh(bowlGeo, metalMat);
-      bowl.castShadow = true;
-      g.add(bowl);
-
-      // Three metallic victory rings representing 1995, 2011, 2018
-      [0.24, 0.33, 0.42].forEach((y, i) => {
-        const rGeo = this.track(
-          new THREE.TorusGeometry(0.11 + i * 0.015, 0.016, 10, 28)
-        );
-        const ring = new THREE.Mesh(rGeo, i === 1 ? crimsonMat : copperMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = y;
-        g.add(ring);
-      });
-
-      const crestGemGeo = this.track(new THREE.ConeGeometry(0.08, 0.26, 6));
-      const crestGem = new THREE.Mesh(crestGemGeo, crimsonMat);
-      crestGem.position.y = 0.88;
-      g.add(crestGem);
     }
 
     return g;
@@ -398,35 +354,68 @@ export class TrophyShowcase3D {
     return CLUB_TROPHIES.find((t) => t.id === id);
   }
 
+  public setImmediateHidden(): void {
+    this.presence = 0;
+    this.visibilityFactor = 0;
+    this.root.visible = false;
+    this.highlightLight.intensity = 0;
+  }
+
   public update(
     dt: number,
     time: number,
-    scrollProgress: number,
+    trophyFocus: number,
+    trophyPresence: number,
     pointerX: number
   ): void {
-    // Showcase rises into prime background focus during section 2 (scrollProgress ~ 0.16..0.58)
-    const trophyFocus =
-      THREE.MathUtils.smoothstep(scrollProgress, 0.04, 0.24) *
-      (1 - THREE.MathUtils.smoothstep(scrollProgress, 0.52, 0.82));
+    const damp = this.reducedMotion ? 1 : 1 - Math.exp(-5.4 * dt);
+    const presenceDamp = this.reducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
 
-    // Even in Hero, keep trophies faintly visible in deep background silhouette
-    const targetVis = 0.32 + trophyFocus * 0.68;
-    const damp = this.reducedMotion ? 1 : 1 - Math.exp(-5.0 * dt);
+    this.presence = THREE.MathUtils.lerp(
+      this.presence,
+      THREE.MathUtils.clamp(trophyPresence, 0, 1),
+      presenceDamp
+    );
+
+    if (this.presence <= 0.012 && trophyPresence <= 0.012) {
+      this.presence = 0;
+      this.root.visible = false;
+      this.highlightLight.intensity = 0;
+      return;
+    }
+
+    this.root.visible = true;
+
+    // Visible from Hero through section 01; rises into prime showcase focus at #trophies
+    const targetVis = (0.36 + trophyFocus * 0.64) * this.presence;
     this.visibilityFactor = THREE.MathUtils.lerp(
       this.visibilityFactor,
       targetVis,
       damp
     );
 
-    const targetY = THREE.MathUtils.lerp(-1.9, -0.58, trophyFocus);
-    const targetZ = THREE.MathUtils.lerp(-3.8, -1.55, trophyFocus);
+    const fadeSink = (1 - this.presence) * -0.95;
+    const targetY = THREE.MathUtils.lerp(-1.75, -0.32, trophyFocus) + fadeSink;
+    const targetZ = THREE.MathUtils.lerp(-3.65, -1.78, trophyFocus);
     this.root.position.y = THREE.MathUtils.lerp(this.root.position.y, targetY, damp);
     this.root.position.z = THREE.MathUtils.lerp(this.root.position.z, targetZ, damp);
+    this.root.scale.setScalar(THREE.MathUtils.lerp(0.88, 1.0, this.presence));
     this.root.rotation.y = THREE.MathUtils.lerp(
       this.root.rotation.y,
       pointerX * 0.09,
       damp
     );
+
+    // Sync material opacities cleanly with presence so trophies dissolve below #trophies
+    const matOpacity = THREE.MathUtils.clamp(this.presence, 0, 1);
+    const writeDepth = matOpacity > 0.35;
+    this.plinthMat.opacity = matOpacity;
+    this.plinthMat.depthWrite = writeDepth;
+    this.copperTrimMat.opacity = matOpacity;
+    this.copperTrimMat.depthWrite = writeDepth;
+    this.crimsonAccentMat.opacity = matOpacity;
+    this.crimsonAccentMat.depthWrite = writeDepth;
+    this.contactMat.opacity = 0.65 * matOpacity;
 
     let activeLightTarget: THREE.Vector3 | null = null;
     let activeGlowBoost = 0;
@@ -464,8 +453,13 @@ export class TrophyShowcase3D {
       const scaleTarget = 1 + rig.hoverAmount * 0.12;
       rig.trophyMeshGroup.scale.setScalar(scaleTarget);
 
-      // Metallic glow & halo intensification
-      rig.metalMat.emissiveIntensity = 0.05 + rig.hoverAmount * 0.38;
+      // Metallic glow, fade opacity & halo intensification
+      rig.metalMat.opacity = matOpacity;
+      rig.metalMat.depthWrite = writeDepth;
+      rig.plaqueMat.opacity = matOpacity;
+      rig.plaqueMat.depthWrite = writeDepth;
+      rig.metalMat.emissiveIntensity =
+        (0.05 + rig.hoverAmount * 0.38) * matOpacity;
       rig.haloSprite.material.opacity =
         (0.1 + rig.hoverAmount * 0.58) * this.visibilityFactor;
       const haloScale = 1.2 + rig.hoverAmount * 0.65;

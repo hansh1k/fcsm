@@ -19,6 +19,7 @@ export class ModalController {
   private reducedMotion = false;
   private lastFocused: HTMLElement | null = null;
   private onStateChange?: (open: boolean) => void;
+  private readonly boundKeyDown: (e: KeyboardEvent) => void;
 
   constructor(onStateChange?: (open: boolean) => void) {
     this.onStateChange = onStateChange;
@@ -30,12 +31,13 @@ export class ModalController {
 
     this.closeBtn.addEventListener('click', () => this.close());
     this.backdropEl.addEventListener('click', () => this.close());
-    window.addEventListener('keydown', (e) => {
+    this.boundKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && this.isOpen) {
         e.preventDefault();
         this.close();
       }
-    });
+    };
+    window.addEventListener('keydown', this.boundKeyDown);
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -47,23 +49,18 @@ export class ModalController {
   }
 
   public openPlayer(player: PlayerData): void {
-    const traitsHtml = player.traits
-      .map((t) => `<span class="modal-trait">${t}</span>`)
-      .join('<span class="meta-sep">·</span>');
-
     const dossierRows = player.dossier
       .map(
         (d) => `
         <div class="modal-stat-item">
           <span class="modal-stat-label">${d.title}</span>
           <strong class="modal-stat-val">${d.value}</strong>
-          <p class="modal-stat-desc">${d.detail}</p>
         </div>`
       )
       .join('');
 
     this.bodyEl.innerHTML = `
-      <div class="modal-eyebrow">Досье игрока · ФК «Славия-Мозырь»</div>
+      <div class="modal-eyebrow">Карточка игрока · ФК «Славия-Мозырь»</div>
       <div class="modal-player-header">
         <div class="modal-player-portrait">
           <img
@@ -75,12 +72,10 @@ export class ModalController {
         <div class="modal-player-id">
           <div class="modal-jersey-badge mono-accent">№ ${player.number}</div>
           <h2 id="modal-title" class="modal-title">${player.fullName}</h2>
-          <p class="modal-subtitle">${player.role} · Род. ${player.birthDate} · ${player.height}</p>
+          <p class="modal-subtitle">${player.role} · Дата рождения: ${player.birthDate}</p>
         </div>
       </div>
-      <p class="modal-lead">${player.extendedStory}</p>
-      <div class="modal-traits-row">${traitsHtml}</div>
-      <div class="modal-stats-grid">${dossierRows}</div>
+      <div class="modal-stats-grid modal-player-stats-grid">${dossierRows}</div>
     `;
     this.show();
   }
@@ -132,29 +127,19 @@ export class ModalController {
     this.bodyEl.innerHTML = `
       <div class="modal-eyebrow">${article.categoryLabel} · <span class="mono-accent">${article.date}</span></div>
       <h2 id="modal-title" class="modal-title">${article.title}</h2>
-      <div class="modal-news-cover">
-        <img
-          src="${article.imageSrc}"
-          alt="${article.imageAlt}"
-          style="object-position: ${article.imagePosition ?? '50% 45%'}"
-          referrerpolicy="no-referrer"
-        />
+      <div class="modal-news-cover photo-slot-frame" role="img" aria-label="Окно для фотографии материала">
+        <div class="photo-slot-inner">
+          <svg class="photo-slot-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+            <circle cx="8.5" cy="10" r="1.5" stroke="currentColor" stroke-width="1.4" />
+            <path d="m21 16-4.8-4.8a1.2 1.2 0 0 0-1.7 0L8 17.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="photo-slot-label">Окно для фото</span>
+        </div>
       </div>
       <p class="modal-lead">${article.lead}</p>
       <div class="modal-news-body">${bodyParagraphs}</div>
       ${keyFactHtml ? `<div class="modal-stats-grid modal-news-meta-grid">${keyFactHtml}</div>` : ''}
-      <div class="modal-news-source">
-        <span>Источник: официальный портал ФК «Славия-Мозырь»</span>
-        <a
-          href="${article.sourceUrl}"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="modal-source-link"
-          data-cursor="hover"
-        >
-          Открыть fcslavia.by
-        </a>
-      </div>
     `;
     this.show();
   }
@@ -225,5 +210,10 @@ export class ModalController {
       this.modalEl.hidden = true;
       this.lastFocused?.focus();
     }
+  }
+
+  public dispose(): void {
+    window.removeEventListener('keydown', this.boundKeyDown);
+    this.anims.commitAndCancelAll();
   }
 }

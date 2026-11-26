@@ -30,7 +30,6 @@ export class PlayerCarousel {
   private readonly dossierNumberEl: HTMLElement;
   private readonly dossierRoleEl: HTMLElement;
   private readonly dossierNameInnerEl: HTMLElement;
-  private readonly dossierBioEl: HTMLElement;
   private readonly dossierCardsEl: HTMLElement;
 
   private readonly currentCounterEl: HTMLElement;
@@ -81,7 +80,6 @@ export class PlayerCarousel {
     this.dossierNumberEl = document.getElementById('dossier-number')!;
     this.dossierRoleEl = document.getElementById('dossier-role')!;
     this.dossierNameInnerEl = document.querySelector('#dossier-name .mask-inner')!;
-    this.dossierBioEl = document.getElementById('dossier-bio')!;
     this.dossierCardsEl = document.getElementById('dossier-cards')!;
 
     this.currentCounterEl = document.getElementById('carousel-current')!;
@@ -354,9 +352,8 @@ export class PlayerCarousel {
 
     // Update dossier identity
     this.dossierNumberEl.textContent = player.number;
-    this.dossierRoleEl.textContent = `${player.role} · ${player.height}`;
+    this.dossierRoleEl.textContent = player.role;
     this.dossierNameInnerEl.textContent = player.fullName;
-    this.dossierBioEl.textContent = player.bio;
 
     // Render linked dossier blocks
     this.dossierCardsEl.innerHTML = '';
@@ -371,7 +368,6 @@ export class PlayerCarousel {
           <span class="dossier-card-label">${block.title}</span>
           <span class="dossier-card-val">${block.value}</span>
         </div>
-        <p class="dossier-card-detail">${block.detail}</p>
       `;
 
       card.addEventListener('pointerenter', () =>
@@ -467,9 +463,7 @@ export class PlayerCarousel {
           <div class="plate-meta-bar">
             <span>${player.role}</span>
             <span aria-hidden="true">·</span>
-            <span>${player.birthDate}</span>
-            <span aria-hidden="true">·</span>
-            <span>${player.height}</span>
+            <span>Род. ${player.birthDate}</span>
           </div>
         </div>
       </div>
@@ -482,12 +476,16 @@ export class PlayerCarousel {
     const dt = Math.min(Math.max((now - this.lastFrameMs) / 1000, 0.001), 0.05);
     this.lastFrameMs = now;
 
-    // Autoplay progression
+    // Autoplay progression (pause when modal is open or home view is hidden)
+    const homeHidden = Boolean(document.getElementById('page-home')?.hidden);
+    const modalOpen = document.body.classList.contains('modal-open');
     if (
       this.autoplayEnabled &&
       !this.autoplayPausedByInteraction &&
       !this.dragging &&
-      !this.reducedMotion
+      !this.reducedMotion &&
+      !homeHidden &&
+      !modalOpen
     ) {
       this.autoplayElapsed += dt * 1000;
       if (this.autoplayElapsed >= this.autoplayIntervalMs) {

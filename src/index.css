@@ -318,8 +318,8 @@ button {
   height: 100%;
   object-fit: cover;
   object-position: center 42%;
-  opacity: 0.22;
-  filter: saturate(0.75) contrast(1.12);
+  opacity: 0.42;
+  filter: saturate(0.92) contrast(1.06) brightness(0.96);
   transform: scale(1.04);
 }
 
@@ -344,11 +344,11 @@ button {
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgba(12, 11, 11, 0.84) 0%,
-    rgba(12, 11, 11, 0.34) 24%,
-    rgba(12, 11, 11, 0.28) 54%,
-    rgba(12, 11, 11, 0.56) 82%,
-    rgba(12, 11, 11, 0.9) 100%
+    rgba(12, 11, 11, 0.62) 0%,
+    rgba(12, 11, 11, 0.24) 24%,
+    rgba(12, 11, 11, 0.22) 56%,
+    rgba(12, 11, 11, 0.48) 84%,
+    rgba(12, 11, 11, 0.84) 100%
   );
 }
 
@@ -1053,34 +1053,35 @@ button {
 
 .trophies-stage-layout {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 400px);
-  gap: 32px;
-  align-items: end;
-  min-height: var(--frame-h);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-/* Open architectural viewport over the 3D trophies — zero dashed wireframe borders */
+/* Full-width unobstructed 3D viewport over all 6 trophies */
 .trophy-hit-zone {
-  min-height: var(--frame-h);
+  min-height: clamp(320px, 44vh, 430px);
   width: 100%;
   pointer-events: auto;
   border-bottom: 1px solid rgba(197, 121, 75, 0.24);
 }
 
-/* Gallery Placard (clean top brass rule, quiet obsidian fill) */
+/* Compact Horizontal Gallery Placard below the 3D stage (never overlaps trophies) */
 .trophy-inspector {
   pointer-events: auto;
   background: var(--surface-elevated);
   border-top: 1px solid var(--copper);
   border-bottom: 1px solid var(--hairline);
-  padding: 26px 26px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  padding: 22px 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 28px;
+  row-gap: 8px;
+  align-items: center;
 }
 
 .inspector-meta {
+  grid-column: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1093,6 +1094,7 @@ button {
 }
 
 .inspector-title {
+  grid-column: 1;
   font-family: var(--font-display);
   font-size: clamp(22px, 2vw, 29px);
   font-weight: 500;
@@ -1102,20 +1104,25 @@ button {
 }
 
 .inspector-fact {
+  grid-column: 1;
   font-size: 14.5px;
   line-height: 1.62;
   color: rgba(237, 227, 218, 0.84);
+  max-width: 78ch;
 }
 
 .inspector-actions {
-  padding-top: 6px;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  padding-top: 0;
 }
 
 /* Architectural Trophy Index Strip (no boxy rectangles) */
 .trophy-dock {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   border-top: 1px solid var(--hairline);
 }
@@ -1180,10 +1187,10 @@ button {
   pointer-events: auto;
   background: linear-gradient(
     180deg,
-    rgba(12, 11, 11, 0.9) 0%,
-    rgba(16, 15, 14, 0.98) 12%,
-    rgba(16, 15, 14, 0.98) 88%,
-    rgba(12, 11, 11, 0.92) 100%
+    rgba(12, 11, 11, 0.72) 0%,
+    rgba(16, 15, 14, 0.82) 12%,
+    rgba(16, 15, 14, 0.82) 88%,
+    rgba(12, 11, 11, 0.76) 100%
   );
   border-top: 1px solid var(--hairline);
   border-bottom: 1px solid var(--hairline);
@@ -1605,11 +1612,11 @@ button {
   max-width: 58ch;
 }
 
-/* Clean Hairline Ledger Instead of 4 Bordered Boxes */
+/* Clean 3-Column Hairline Ledger for Factual Player Data */
 .dossier-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 28px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 24px;
   border-top: 1px solid var(--hairline);
 }
 
@@ -2215,6 +2222,10 @@ button {
   border-top: 1px solid var(--hairline);
 }
 
+.modal-player-stats-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .modal-stat-item {
   padding: 16px 0;
   border-bottom: 1px solid var(--hairline);
@@ -2245,6 +2256,7 @@ button {
    MATCH CENTER: NEXT MATCH ANNOUNCEMENT, STANDINGS & CALENDAR
    ============================================================ */
 .matchcenter-section {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -2462,8 +2474,8 @@ button {
 
 .announce-facts-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: 1fr;
+  gap: 16px;
   padding-top: 20px;
   border-top: 1px solid var(--hairline);
 }
@@ -2932,6 +2944,7 @@ button {
 }
 
 .subpage-section {
+  pointer-events: auto;
   padding-top: clamp(104px, 12vh, 148px);
   display: flex;
   flex-direction: column;
@@ -3014,6 +3027,81 @@ button {
 
 .news-featured-media {
   cursor: pointer;
+}
+
+.news-featured-media.photo-slot-frame {
+  aspect-ratio: 16 / 10;
+}
+
+/* Styled Empty Photo Windows for News (ready for future club photography) */
+.photo-slot-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  background:
+    linear-gradient(135deg, rgba(217, 30, 42, 0.08) 0%, rgba(16, 15, 14, 0.96) 55%, rgba(242, 201, 76, 0.07) 100%);
+  border: 1px solid rgba(237, 227, 218, 0.14);
+  overflow: hidden;
+}
+
+.photo-slot-frame::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px dashed rgba(237, 227, 218, 0.16);
+  pointer-events: none;
+  transition: border-color 0.25s ease;
+}
+
+.photo-slot-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  transition:
+    color 0.25s ease,
+    transform 0.35s var(--ease-out);
+}
+
+.photo-slot-icon {
+  width: 34px;
+  height: 34px;
+  opacity: 0.72;
+  color: var(--copper);
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+.photo-slot-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(237, 227, 218, 0.62);
+}
+
+.news-card:hover .photo-slot-frame::before,
+.news-featured-media.photo-slot-frame:hover::before {
+  border-color: rgba(242, 201, 76, 0.42);
+}
+
+.news-card:hover .photo-slot-inner,
+.news-featured-media.photo-slot-frame:hover .photo-slot-inner {
+  color: var(--light);
+  transform: scale(1.04);
+}
+
+.news-card:hover .photo-slot-icon,
+.news-featured-media.photo-slot-frame:hover .photo-slot-icon {
+  color: var(--gold);
+  opacity: 1;
 }
 
 .news-featured-body {
@@ -3606,102 +3694,96 @@ button {
   text-underline-offset: 4px;
 }
 
-.partners-business-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: clamp(22px, 3vw, 38px);
-  align-items: start;
+/* ---------- CUSTOM 404 PAGE ---------- */
+.notfound-section {
+  pointer-events: auto;
+  min-height: calc(100vh - 200px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.partners-directions-col {
+.notfound-card {
+  width: 100%;
+  max-width: 780px;
+  padding: clamp(30px, 4.5vw, 56px);
+  background: linear-gradient(
+    145deg,
+    rgba(22, 16, 16, 0.96) 0%,
+    rgba(14, 13, 13, 0.97) 58%,
+    rgba(24, 18, 14, 0.95) 100%
+  );
+  border: 1px solid var(--hairline-warm);
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 18px;
 }
 
-.partners-sub-heading {
-  margin-top: 4px;
-}
-
-.partners-directions-list {
+.notfound-top {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 14px;
 }
 
-.partner-dir-title {
+.notfound-crest {
+  width: 42px;
+  height: 50px;
+  object-fit: contain;
+  display: block;
+}
+
+.notfound-kicker {
+  margin: 0;
+}
+
+.notfound-code {
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 500;
-  color: var(--light);
-}
-
-.partner-dir-deliverable {
-  font-size: 12.5px;
+  font-size: clamp(78px, 12vw, 138px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
   color: var(--gold);
-  margin-top: 4px;
+  text-shadow: 0 12px 34px rgba(217, 30, 42, 0.24);
 }
 
-.partner-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.notfound-title {
+  font-size: clamp(28px, 3.6vw, 44px);
 }
 
-.form-field-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-field label {
-  font-size: 12.5px;
+.notfound-lead {
+  font-size: 15.5px;
+  line-height: 1.65;
   color: var(--warm);
+  max-width: 58ch;
 }
 
-.form-field input,
-.form-field select,
-.form-field textarea {
+.notfound-path-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 10px 12px;
-  background: rgba(12, 11, 11, 0.85);
+  padding: 12px 14px;
+  background: rgba(12, 11, 11, 0.84);
   border: 1px solid var(--hairline);
-  color: var(--light);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  transition: border-color 0.2s ease;
-}
-
-.form-field input:focus,
-.form-field select:focus,
-.form-field textarea:focus {
-  outline: none;
-  border-color: var(--gold);
-}
-
-.partner-form-feedback {
-  padding: 10px 12px;
   font-size: 13px;
-  line-height: 1.5;
-  border: 1px solid var(--hairline);
 }
 
-.partner-form-feedback.is-error {
-  border-color: rgba(217, 30, 42, 0.55);
-  background: rgba(217, 30, 42, 0.12);
-  color: #f5b3b8;
+.notfound-path-label {
+  color: var(--muted);
 }
 
-.partner-form-feedback.is-success {
-  border-color: rgba(242, 201, 76, 0.52);
-  background: rgba(242, 201, 76, 0.1);
+.notfound-path-code {
   color: var(--gold);
+  word-break: break-all;
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
 }
 
 /* ============================================================
@@ -3709,7 +3791,7 @@ button {
    ============================================================ */
 @media (max-width: 1180px) {
   .trophy-dock {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .carousel-dots {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3739,11 +3821,17 @@ button {
   .hero-captions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .trophies-stage-layout {
-    grid-template-columns: 1fr;
-  }
   .trophy-hit-zone {
     min-height: 290px;
+  }
+  .trophy-inspector {
+    grid-template-columns: 1fr;
+    row-gap: 12px;
+  }
+  .inspector-actions {
+    grid-column: 1;
+    grid-row: auto;
+    padding-top: 6px;
   }
   .announce-matchup {
     grid-template-columns: 1fr;
@@ -3824,10 +3912,10 @@ button {
   }
   .news-grid,
   .history-records-grid,
-  .form-field-row,
   .dossier-cards,
   .stadium-grid,
-  .modal-stats-grid {
+  .modal-stats-grid,
+  .modal-player-stats-grid {
     grid-template-columns: 1fr;
   }
   .milestone-card {

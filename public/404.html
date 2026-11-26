@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 — Страница не найдена · ФК «Славия-Мозырь»</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Onest:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0c0b0b;
+        --surface: #141212;
+        --red: #d91e2a;
+        --gold: #f2c94c;
+        --copper: #c5794b;
+        --light: #f4efe9;
+        --warm: #ede3da;
+        --muted: #a69c95;
+        --hairline: rgba(237, 227, 218, 0.14);
+        --hairline-warm: rgba(197, 121, 75, 0.34);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 18% 20%, rgba(217, 30, 42, 0.14), transparent 46%),
+          radial-gradient(circle at 82% 80%, rgba(197, 121, 75, 0.12), transparent 50%),
+          var(--bg);
+        color: var(--light);
+        font-family: 'Onest', -apple-system, BlinkMacSystemFont, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 760px;
+        padding: clamp(28px, 5vw, 56px);
+        background: linear-gradient(
+          145deg,
+          rgba(22, 16, 16, 0.96) 0%,
+          rgba(14, 13, 13, 0.98) 60%,
+          rgba(24, 18, 14, 0.95) 100%
+        );
+        border: 1px solid var(--hairline-warm);
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .crest {
+        width: 42px;
+        height: 50px;
+        object-fit: contain;
+        display: block;
+      }
+
+      .kicker {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--copper);
+      }
+
+      .code {
+        font-family: 'Oswald', sans-serif;
+        font-size: clamp(78px, 14vw, 136px);
+        font-weight: 700;
+        line-height: 0.9;
+        letter-spacing: 0.04em;
+        color: var(--gold);
+        text-shadow: 0 12px 34px rgba(217, 30, 42, 0.24);
+      }
+
+      h1 {
+        font-family: 'Oswald', sans-serif;
+        font-size: clamp(28px, 4vw, 44px);
+        font-weight: 500;
+        line-height: 1.06;
+        color: var(--light);
+      }
+
+      p {
+        font-size: 15.5px;
+        line-height: 1.65;
+        color: var(--warm);
+        max-width: 56ch;
+      }
+
+      .path-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        background: rgba(12, 11, 11, 0.85);
+        border: 1px solid var(--hairline);
+        font-size: 13px;
+      }
+
+      .path-label {
+        color: var(--muted);
+      }
+
+      .path-code {
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--gold);
+        word-break: break-all;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 8px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        border: 1px solid var(--hairline);
+        color: var(--light);
+        background: rgba(255, 255, 255, 0.02);
+        transition:
+          border-color 0.2s ease,
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+
+      .btn:hover {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+
+      .btn-primary {
+        background: var(--red);
+        border-color: var(--red);
+        color: var(--light);
+      }
+
+      .btn-primary:hover {
+        background: #b81722;
+        border-color: #b81722;
+        color: var(--light);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="top">
+        <img
+          id="nf-crest"
+          class="crest"
+          src="./assets/aistudio/gerb-dark_766805bf.jpg"
+          alt="Герб ФК «Славия-Мозырь»"
+          referrerpolicy="no-referrer"
+        />
+        <span class="kicker">ФК «Славия-Мозырь» · Ошибка маршрута</span>
+      </div>
+
+      <div class="code" aria-hidden="true">404</div>
+      <h1>Страница не найдена</h1>
+      <p>
+        Запрошенный адрес не существует или был перемещён. Вернитесь на главную
+        страницу или выберите нужный раздел портала клуба.
+      </p>
+
+      <div class="path-row">
+        <span class="path-label">Адрес:</span>
+        <code id="nf-path" class="path-code">/404</code>
+      </div>
+
+      <nav class="actions" aria-label="Навигация по порталу">
+        <a href="./" data-nf-hash="" class="btn btn-primary">На главную →</a>
+        <a href="./#matchcenter" data-nf-hash="#matchcenter" class="btn">Матч-центр</a>
+        <a href="./#/news" data-nf-hash="#/news" class="btn">Новости</a>
+        <a href="./#/history" data-nf-hash="#/history" class="btn">История клуба</a>
+        <a href="./#/partners" data-nf-hash="#/partners" class="btn">Партнёры</a>
+      </nav>
+    </main>
+
+    <script>
+      (function () {
+        var el = document.getElementById('nf-path');
+        if (el) {
+          el.textContent =
+            window.location.pathname +
+            window.location.search +
+            window.location.hash;
+        }
+        var base = '/';
+        if (window.location.hostname.endsWith('.github.io')) {
+          var segs = window.location.pathname.split('/').filter(Boolean);
+          if (segs.length >= 1) base = '/' + segs[0] + '/';
+        }
+        var crest = document.getElementById('nf-crest');
+        if (crest) crest.src = base + 'assets/aistudio/gerb-dark_766805bf.jpg';
+        var links = document.querySelectorAll('a[data-nf-hash]');
+        for (var i = 0; i < links.length; i++) {
+          links[i].setAttribute('href', base + (links[i].getAttribute('data-nf-hash') || ''));
+        }
+      })();
+    </script>
+  </body>
+</html>

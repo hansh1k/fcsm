@@ -94,10 +94,10 @@ export class ClubLogo3D {
   private sheenMat!: THREE.ShaderMaterial;
 
   private reducedMotion = false;
-  private readonly targetPos = new THREE.Vector3(0, 0.22, -2.55);
-  private readonly currentPos = new THREE.Vector3(0, 0.22, -2.55);
-  private readonly targetScale = new THREE.Vector3(0.84, 0.84, 0.84);
-  private readonly currentScale = new THREE.Vector3(0.84, 0.84, 0.84);
+  private readonly targetPos = new THREE.Vector3(0, 0.16, -2.95);
+  private readonly currentPos = new THREE.Vector3(0, 0.16, -2.95);
+  private readonly targetScale = new THREE.Vector3(0.58, 0.58, 0.58);
+  private readonly currentScale = new THREE.Vector3(0.58, 0.58, 0.58);
 
   constructor() {
     this.root.name = 'SlaviaClubLogo3D';
@@ -117,16 +117,17 @@ export class ClubLogo3D {
   private buildEmblemGeometry(): void {
     const brushedTex = this.track(createBrushedMetalTexture());
 
-    // 1. Machined Obsidian-Titanium Back Chassis (gives rich chamfered architectural depth)
+    // 1. Machined Matte-Obsidian Back Chassis (gives subtle architectural depth)
     const obsidianChassisMat = this.track(
       new THREE.MeshPhysicalMaterial({
-        color: 0x131214,
-        metalness: 0.82,
-        roughness: 0.34,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.28,
+        color: 0x0e0d10,
+        metalness: 0.45,
+        roughness: 0.58,
+        clearcoat: 0.1,
+        clearcoatRoughness: 0.52,
+        envMapIntensity: 0.35,
         bumpMap: brushedTex,
-        bumpScale: 0.008,
+        bumpScale: 0.006,
       })
     );
 
@@ -146,17 +147,17 @@ export class ClubLogo3D {
     chassisMesh.receiveShadow = true;
     this.emblemGroup.add(chassisMesh);
 
-    // 2. Precision Double-Beveled Brushed Gold Outer Frame & Battlements
-    const brushedGoldMat = this.track(
+    // 2. Dark Satin Obsidian-Anthracite Outer Frame & Battlements
+    const darkFrameMat = this.track(
       new THREE.MeshPhysicalMaterial({
-        color: 0xeec44d,
-        metalness: 0.96,
-        roughness: 0.18,
-        clearcoat: 0.65,
-        clearcoatRoughness: 0.14,
-        anisotropy: 0.75,
+        color: 0x17161a,
+        metalness: 0.55,
+        roughness: 0.48,
+        clearcoat: 0.14,
+        clearcoatRoughness: 0.46,
+        envMapIntensity: 0.4,
         bumpMap: brushedTex,
-        bumpScale: 0.009,
+        bumpScale: 0.007,
       })
     );
 
@@ -171,20 +172,21 @@ export class ClubLogo3D {
       })
     );
     rimGeo.translate(0, 0, -0.11);
-    const rimMesh = new THREE.Mesh(rimGeo, brushedGoldMat);
+    const rimMesh = new THREE.Mesh(rimGeo, darkFrameMat);
     rimMesh.castShadow = true;
     rimMesh.receiveShadow = true;
     this.emblemGroup.add(rimMesh);
 
-    // 3. Glossy Lacquered Enamel & Embossed Gold Crest Face (maps populated by loadOfficialCrestPbrMaps)
+    // 3. Satin Enamel & Embossed Crest Face (controlled reflectivity, no over-exposure)
     this.enamelFaceMat = this.track(
       new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        metalness: 0.35,
-        roughness: 0.24,
-        clearcoat: 0.95,
-        clearcoatRoughness: 0.12,
-        bumpScale: 0.036,
+        color: 0xf2f0ed,
+        metalness: 0.2,
+        roughness: 0.55,
+        clearcoat: 0.16,
+        clearcoatRoughness: 0.52,
+        envMapIntensity: 0.34,
+        bumpScale: 0.028,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -199,7 +201,7 @@ export class ClubLogo3D {
     faceMesh.receiveShadow = true;
     this.emblemGroup.add(faceMesh);
 
-    // 4. Subtle Travelling Specular Light-Sheen Overlay across the Enamel Face
+    // 4. Delicate, Controlled Light-Sheen Overlay across the Enamel Face
     this.sheenMat = this.track(
       new THREE.ShaderMaterial({
         uniforms: {
@@ -219,16 +221,16 @@ export class ClubLogo3D {
           uniform vec2 uPointer;
 
           void main() {
-            // Soft diagonal luxury glass reflection + pointer-tracked highlight
-            float sweepPos = mod(uTime * 0.22, 2.6) - 0.8;
+            // Thin, restrained diagonal glint + soft pointer highlight without washing out colors
+            float sweepPos = mod(uTime * 0.18, 3.2) - 1.0;
             float diag = (vUv.x * 0.85 + vUv.y * 0.55) - sweepPos;
-            float sweepBand = exp(-diag * diag * 42.0) * 0.22;
+            float sweepBand = exp(-diag * diag * 78.0) * 0.055;
 
-            vec2 ptrUv = vec2(0.5 + uPointer.x * 0.38, 0.5 - uPointer.y * 0.38);
-            float ptrGlow = exp(-dot(vUv - ptrUv, vUv - ptrUv) * 7.5) * 0.14;
+            vec2 ptrUv = vec2(0.5 + uPointer.x * 0.36, 0.5 - uPointer.y * 0.36);
+            float ptrGlow = exp(-dot(vUv - ptrUv, vUv - ptrUv) * 14.0) * 0.028;
 
             float energy = sweepBand + ptrGlow;
-            vec3 sheenCol = mix(vec3(1.0, 0.92, 0.72), vec3(1.0, 0.98, 0.94), 0.55);
+            vec3 sheenCol = mix(vec3(0.96, 0.86, 0.64), vec3(1.0, 0.97, 0.92), 0.4);
             gl_FragColor = vec4(sheenCol * energy, energy);
           }
         `,
@@ -335,10 +337,10 @@ export class ClubLogo3D {
         const bumpVal = Math.round(
           clamp01(0.28 + goldScore * 0.72 + whiteScore * 0.14 + darkScore * 0.08) * 255
         );
-        // Metalness: gold is highly metallic, enamel is dielectric
-        const metalVal = Math.round(clamp01(0.08 + goldScore * 0.88 + whiteScore * 0.15) * 255);
-        // Roughness: polished gold & glossy enamel stay sleek and reflective
-        const roughVal = Math.round(clamp01(0.26 - goldScore * 0.1 + darkScore * 0.08) * 255);
+        // Metalness: restrained satin gold accents, dielectric enamel
+        const metalVal = Math.round(clamp01(0.04 + goldScore * 0.42 + whiteScore * 0.06) * 255);
+        // Roughness: satin finish prevents harsh white specular blowout
+        const roughVal = Math.round(clamp01(0.58 - goldScore * 0.1 + darkScore * 0.08) * 255);
 
         bumpImg.data[i] = bumpVal;
         bumpImg.data[i + 1] = bumpVal;
@@ -420,21 +422,21 @@ export class ClubLogo3D {
     const heroToTrophy = clamp01(scrollProgress / 0.35);
     const trophyToLower = clamp01((scrollProgress - 0.35) / 0.45);
 
-    const floatY = this.reducedMotion ? 0 : Math.sin(time * 1.15) * 0.055;
+    const floatY = this.reducedMotion ? 0 : Math.sin(time * 1.15) * 0.045;
     const desiredX =
-      THREE.MathUtils.lerp(0, 1.38, trophyToLower) +
-      (this.reducedMotion ? 0 : pointerX * 0.32);
+      THREE.MathUtils.lerp(0, 1.32, trophyToLower) +
+      (this.reducedMotion ? 0 : pointerX * 0.26);
     const desiredY =
-      THREE.MathUtils.lerp(0.22, 1.08, heroToTrophy) +
-      THREE.MathUtils.lerp(0, -0.36, trophyToLower) +
+      THREE.MathUtils.lerp(0.16, 1.02, heroToTrophy) +
+      THREE.MathUtils.lerp(0, -0.34, trophyToLower) +
       floatY +
-      (this.reducedMotion ? 0 : pointerY * 0.16);
+      (this.reducedMotion ? 0 : pointerY * 0.13);
     const desiredZ =
-      THREE.MathUtils.lerp(-2.55, -4.55, heroToTrophy) -
+      THREE.MathUtils.lerp(-2.95, -4.65, heroToTrophy) -
       trophyToLower * 1.05;
     const desiredScale =
-      THREE.MathUtils.lerp(0.84, 0.56, heroToTrophy) *
-      THREE.MathUtils.lerp(1, 0.84, trophyToLower);
+      THREE.MathUtils.lerp(0.58, 0.44, heroToTrophy) *
+      THREE.MathUtils.lerp(1, 0.86, trophyToLower);
 
     this.targetPos.set(desiredX, desiredY, desiredZ);
     this.targetScale.setScalar(desiredScale);

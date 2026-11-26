@@ -6,12 +6,12 @@
     <title>ФК «Славия-Мозырь» — Интерактивный портал</title>
     <meta
       name="description"
-      content="Интерактивный одностраничный сайт футбольного клуба «Славия-Мозырь» с 3D-сборкой герба, витриной трофеев, каруселью игроков и хроникой клуба."
+      content="Интерактивный портал футбольного клуба «Славия-Мозырь»: 3D-витрина трофеев, матч-центр Высшей лиги, состав, новости, история и партнёры клуба."
     />
     <meta property="og:title" content="ФК «Славия-Мозырь» — Интерактивный портал" />
     <meta
       property="og:description"
-      content="Официальные цвета, 3D-сборка герба ФК «Славия-Мозырь», интерактивная витрина трофеев и досье игроков."
+      content="Официальные цвета ФК «Славия-Мозырь», 3D-витрина трофеев, турнирная таблица, календарь матчей, состав, новости и история клуба."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -71,7 +71,8 @@
       <!-- Subtle Photographic Night Stadium Atmosphere Under 3D Stage -->
       <div class="stage-photo-bg" aria-hidden="true">
         <img
-          src="/src/assets/images/stadium_yunost_night_1795674870952.jpg"
+          id="bg-stadium-photo"
+          src="./src/assets/images/stadium_yunost_night_1795674870952.jpg"
           alt=""
           referrerpolicy="no-referrer"
         />
@@ -99,7 +100,7 @@
         >
           <img
             class="brand-crest"
-            src="/assets/aistudio/gerb-dark_766805bf.jpg"
+            src="./assets/aistudio/gerb-dark_766805bf.jpg"
             alt=""
             referrerpolicy="no-referrer"
           />
@@ -425,35 +426,6 @@
                     Сезон 2026 · После 29 туров · Нажмите на клуб, чтобы отфильтровать матчи в календаре
                   </p>
                 </div>
-                <div class="mc-segmented" role="group" aria-label="Сортировка турнирной таблицы">
-                  <button
-                    type="button"
-                    class="mc-seg-btn is-active"
-                    data-standings-sort="position"
-                    data-cursor="hover"
-                    aria-pressed="true"
-                  >
-                    Таблица
-                  </button>
-                  <button
-                    type="button"
-                    class="mc-seg-btn"
-                    data-standings-sort="gd"
-                    data-cursor="hover"
-                    aria-pressed="false"
-                  >
-                    Разница
-                  </button>
-                  <button
-                    type="button"
-                    class="mc-seg-btn"
-                    data-standings-sort="gf"
-                    data-cursor="hover"
-                    aria-pressed="false"
-                  >
-                    Атака
-                  </button>
-                </div>
               </div>
 
               <div class="standings-table-wrap">
@@ -498,7 +470,7 @@
                     Календарь матчей
                   </h3>
                   <p class="mc-panel-sub">
-                    Ближайшие игры чемпионата, Кубок Беларуси 2026/27 и результаты осени
+                    3 ближайших матча и последняя встреча сезона
                   </p>
                 </div>
               </div>
@@ -677,14 +649,12 @@
                   <span id="dossier-number" class="dossier-number mono-accent">09</span>
                 </div>
                 <div class="dossier-identity">
-                  <div id="dossier-role" class="dossier-role">Полузащитник · 174 см</div>
+                  <div id="dossier-role" class="dossier-role">Полузащитник</div>
                   <h3 id="dossier-name" class="dossier-name mask-box">
                     <span class="mask-inner">Александр Батищев</span>
                   </h3>
                 </div>
               </div>
-
-              <p id="dossier-bio" class="dossier-bio"></p>
 
               <!-- Architectural Editorial Ledger Highlighted by Pins -->
               <div id="dossier-cards" class="dossier-cards"></div>
@@ -746,7 +716,8 @@
               <figure class="chronicle-media">
                 <div class="chronicle-media-frame sweep-host" data-cursor="hover">
                   <img
-                    src="/src/assets/images/club_heritage_tunnel_1795674872466.jpg"
+                    id="chronicle-history-photo"
+                    src="./src/assets/images/club_heritage_tunnel_1795674872466.jpg"
                     alt="Выход на газон стадиона под светом вечерних прожекторов"
                     referrerpolicy="no-referrer"
                   />
@@ -767,7 +738,8 @@
               <figure class="chronicle-media">
                 <div class="chronicle-media-frame sweep-host" data-cursor="hover">
                   <img
-                    src="/src/assets/images/stadium_yunost_night_1795674870952.jpg"
+                    id="chronicle-stadium-photo"
+                    src="./src/assets/images/stadium_yunost_night_1795674870952.jpg"
                     alt="Вечерний матч на стадионе «Юность» в Мозыре под светом прожекторов"
                     referrerpolicy="no-referrer"
                   />
@@ -790,13 +762,14 @@
         <div id="page-news" class="page-view" data-page="news" hidden></div>
         <div id="page-history" class="page-view" data-page="history" hidden></div>
         <div id="page-partners" class="page-view" data-page="partners" hidden></div>
+        <div id="page-404" class="page-view" data-page="not-found" hidden></div>
 
         <!-- Quiet Internal Footer -->
         <footer class="site-footer">
           <div class="footer-brand">
             <img
               class="footer-crest"
-              src="/assets/aistudio/gerb-dark_766805bf.jpg"
+              src="./assets/aistudio/gerb-dark_766805bf.jpg"
               alt="Герб ФК «Славия-Мозырь»"
               referrerpolicy="no-referrer"
             />

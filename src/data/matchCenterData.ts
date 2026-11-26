@@ -34,9 +34,7 @@ export interface NextMatchPreview {
   awayCity: string;
   awayMeta: string;
   awayForm: FormLetter[];
-  intrigue: string;
   stadiumNote: string;
-  formNote: string;
 }
 
 export interface MatchFixture {
@@ -75,12 +73,8 @@ export const NEXT_MATCH_PREVIEW: NextMatchPreview = {
   awayCity: 'Брест',
   awayMeta: '4-е место · 54 очка',
   awayForm: ['W', 'D', 'W', 'W', 'L'],
-  intrigue:
-    'Домашнее закрытие чемпионата перед трибунами «Юности»: победа позволяет «Славии-Мозырь» обойти «Минск» и «Торпедо-БелАЗ» и финишировать в топ-8.',
   stadiumNote:
     'Стадион «Юность», ул. Янки Купалы, 26А. Открытие входных групп за 1 час до стартового свистка.',
-  formNote:
-    'В двух последних домашних турах мозыряне забили 6 мячей: обыграли «Торпедо-БелАЗ» (4:2) и «Барановичи» (2:0).',
 };
 
 /**
@@ -381,167 +375,5 @@ export const SLAVIA_MATCH_CALENDAR: MatchFixture[] = [
     outcome: 'loss',
     summary:
       'Упорный выездной поединок против лидера чемпионата: мозыряне навязали борьбу и забили на выезде, уступив с минимальным счётом.',
-  },
-  {
-    id: 'vl-28-baranovichi',
-    clubId: 'baranovichi',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '28-й тур',
-    dateLabel: '08 ноя 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Славия-Мозырь',
-    awayTeam: 'Барановичи',
-    isHome: true,
-    venue: 'Стадион «Юность», Мозырь',
-    homeScore: 2,
-    awayScore: 0,
-    outcome: 'win',
-    summary:
-      'Уверенная домашняя победа «на ноль» на стадионе «Юность» с полным контролем темпа во втором тайме.',
-  },
-  {
-    id: 'vl-27-isloch',
-    clubId: 'isloch',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '27-й тур',
-    dateLabel: '01 ноя 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Ислочь',
-    awayTeam: 'Славия-Мозырь',
-    isHome: false,
-    venue: 'СОК «Олимпийский», Минск',
-    homeScore: 3,
-    awayScore: 1,
-    outcome: 'loss',
-    summary:
-      'Выездная встреча против претендента на медали чемпионата: высокий темп с обеих сторон и гол престижа мозырян.',
-  },
-  {
-    id: 'vl-26-torpedo',
-    clubId: 'torpedo-belaz',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '26-й тур',
-    dateLabel: '25 окт 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Славия-Мозырь',
-    awayTeam: 'Торпедо-БелАЗ',
-    isHome: true,
-    venue: 'Стадион «Юность», Мозырь',
-    homeScore: 4,
-    awayScore: 2,
-    outcome: 'win',
-    summary:
-      'Яркий результативный триллер в Мозыре: четыре забитых мяча и мощная поддержка трибун «Юности».',
-  },
-  {
-    id: 'vl-25-belshina',
-    clubId: 'belshina',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '25-й тур',
-    dateLabel: '19 окт 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Белшина',
-    awayTeam: 'Славия-Мозырь',
-    isHome: false,
-    venue: 'Стадион «Спартак», Бобруйск',
-    homeScore: 2,
-    awayScore: 4,
-    outcome: 'win',
-    summary:
-      'Результативный выезд в Бобруйск: «Славия-Мозырь» четырежды поразила ворота хозяев и увезла три очка.',
-  },
-  {
-    id: 'vl-16-dinamo-minsk',
-    clubId: 'dinamo-minsk',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '16-й тур (перен.)',
-    dateLabel: '15 окт 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Динамо Минск',
-    awayTeam: 'Славия-Мозырь',
-    isHome: false,
-    venue: 'Стадион «Динамо», Минск',
-    homeScore: 3,
-    awayScore: 1,
-    outcome: 'loss',
-    summary:
-      'Перенесённый матч первого круга в столице против минского «Динамо».',
-  },
-  {
-    id: 'vl-24-bate',
-    clubId: 'bate',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '24-й тур',
-    dateLabel: '10 окт 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'БАТЭ',
-    awayTeam: 'Славия-Мозырь',
-    isHome: false,
-    venue: '«Борисов-Арена», Борисов',
-    homeScore: 2,
-    awayScore: 1,
-    outcome: 'loss',
-    summary:
-      'Напряжённая игра на «Борисов-Арене», решившаяся в концовке встречи.',
-  },
-  {
-    id: 'vl-23-naftan',
-    clubId: 'naftan',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '23-й тур',
-    dateLabel: '19 сен 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Славия-Мозырь',
-    awayTeam: 'Нафтан',
-    isHome: true,
-    venue: 'Стадион «Юность», Мозырь',
-    homeScore: 0,
-    awayScore: 1,
-    outcome: 'loss',
-    summary:
-      'Закрытый поединок в Мозыре с минимумом моментов и единственным голом гостей.',
-  },
-  {
-    id: 'vl-22-minsk',
-    clubId: 'minsk',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '22-й тур',
-    dateLabel: '11 сен 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Минск',
-    awayTeam: 'Славия-Мозырь',
-    isHome: false,
-    venue: 'Стадион ФК «Минск», Минск',
-    homeScore: 1,
-    awayScore: 0,
-    outcome: 'loss',
-    summary:
-      'Плотная выездная встреча в столице с равной борьбой в центре поля.',
-  },
-  {
-    id: 'vl-21-vitebsk',
-    clubId: 'vitebsk',
-    status: 'finished',
-    tournament: 'Высшая лига',
-    round: '21-й тур',
-    dateLabel: '04 сен 2026',
-    timeLabel: 'Завершён',
-    homeTeam: 'Славия-Мозырь',
-    awayTeam: 'Витебск',
-    isHome: true,
-    venue: 'Стадион «Юность», Мозырь',
-    homeScore: 3,
-    awayScore: 0,
-    outcome: 'win',
-    summary:
-      'Разгромная домашняя победа 3:0 на «Юности» — образцовая реализация и надёжная игра в обороне.',
   },
 ];

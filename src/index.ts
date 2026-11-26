@@ -1,4 +1,7 @@
+import heritageTunnelImg from './assets/images/club_heritage_tunnel_1795674872466.jpg';
+import stadiumYunostImg from './assets/images/stadium_yunost_night_1795674870952.jpg';
 import {
+  CLUB_CREST_SRC,
   CLUB_HISTORY,
   CLUB_TROPHIES,
   STADIUM_FACTS,
@@ -42,6 +45,11 @@ class SlaviaPortalApp {
   private navObserver: IntersectionObserver | null = null;
   private siteRevealed = false;
 
+  private boundDocClick: ((e: MouseEvent) => void) | null = null;
+  private boundWindowKeyDown: ((e: KeyboardEvent) => void) | null = null;
+  private boundReducedMotionChange: ((e: MediaQueryListEvent) => void) | null =
+    null;
+
   constructor() {
     this.stageEl = document.getElementById('stage')!;
     this.webglContainer = document.getElementById('webgl-stage')!;
@@ -54,7 +62,11 @@ class SlaviaPortalApp {
     this.matchCenter = new MatchCenterController();
     this.matchCenter.setReducedMotion(this.reducedMotion);
 
-    this.modal = new ModalController();
+    this.modal = new ModalController((open) => {
+      if (open) {
+        this.cursor.setOverrideMode(null);
+      }
+    });
     this.modal.setReducedMotion(this.reducedMotion);
 
     this.stage3D = new Stage3D(this.webglContainer, {
@@ -84,12 +96,14 @@ class SlaviaPortalApp {
     this.pages = new PagesController({
       onOpenNews: (article) => this.modal.openNews(article),
       onPageChange: (page) => {
+        this.cursor.setOverrideMode(null);
         this.stage3D.setPageMode(page === 'home' ? 'home' : 'subpage');
       },
       onBindMediaFrames: (root) => this.bindInteractiveMediaFrames(root),
     });
     this.pages.setReducedMotion(this.reducedMotion);
 
+    this.hydrateHomeMediaAssets();
     this.renderTrophyDock();
     this.renderChronicle();
     this.bindNavigationAndControls();
@@ -97,6 +111,29 @@ class SlaviaPortalApp {
     this.bindReducedMotionListener();
 
     this.bootSequence();
+  }
+
+  private hydrateHomeMediaAssets(): void {
+    const bgPhoto = document.getElementById(
+      'bg-stadium-photo'
+    ) as HTMLImageElement | null;
+    if (bgPhoto) bgPhoto.src = stadiumYunostImg;
+
+    const historyPhoto = document.getElementById(
+      'chronicle-history-photo'
+    ) as HTMLImageElement | null;
+    if (historyPhoto) historyPhoto.src = heritageTunnelImg;
+
+    const stadiumPhoto = document.getElementById(
+      'chronicle-stadium-photo'
+    ) as HTMLImageElement | null;
+    if (stadiumPhoto) stadiumPhoto.src = stadiumYunostImg;
+
+    document
+      .querySelectorAll<HTMLImageElement>('.brand-crest, .footer-crest')
+      .forEach((img) => {
+        img.src = CLUB_CREST_SRC;
+      });
   }
 
   private async bootSequence(): Promise<void> {
@@ -110,7 +147,7 @@ class SlaviaPortalApp {
       new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
     ]);
 
-    if (this.reducedMotion) {
+    if (this.reducedMotion || this.pages.getCurrentPage() === 'not-found') {
       this.introSplash.finish();
       const splashEl = document.getElementById('intro-splash');
       if (splashEl) splashEl.hidden = true;
@@ -140,6 +177,15 @@ class SlaviaPortalApp {
         this.reducedMotion
       );
       this.sectionObserver = observeSectionMaskReveals(this.reducedMotion);
+
+      const initialTarget = this.pages.consumeInitialScrollTarget();
+      if (initialTarget && this.pages.getCurrentPage() === 'home') {
+        const targetEl = document.getElementById(initialTarget);
+        targetEl?.scrollIntoView({
+          behavior: this.reducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
     });
   }
 
@@ -355,7 +401,7 @@ class SlaviaPortalApp {
     });
 
     // Multi-page & internal anchor navigation (delegated so dynamic links also work)
-    document.addEventListener('click', (e) => {
+    this.boundDocClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
@@ -376,7 +422,8 @@ class SlaviaPortalApp {
       } else if (scrollTarget) {
         this.pages.navigateTo('home', {scrollTargetId: scrollTarget});
       }
-    });
+    };
+    document.addEventListener('click', this.boundDocClick);
 
     // Replay Intro Splash triggers (topbar & hero)
     const triggerIntroReplay = () => {
@@ -437,7 +484,7 @@ class SlaviaPortalApp {
     }
 
     // Global ArrowLeft/ArrowRight navigation for player carousel when Squad section is visible
-    window.addEventListener('keydown', (e) => {
+    this.boundWindowKeyDown = (e: KeyboardEvent) => {
       if (
         this.pages.getCurrentPage() !== 'home' ||
         this.introSplash.isActive() ||
@@ -462,11 +509,12 @@ class SlaviaPortalApp {
         e.preventDefault();
         this.carousel.prev();
       }
-    });
+    };
+    window.addEventListener('keydown', this.boundWindowKeyDown);
   }
 
   private bindReducedMotionListener(): void {
-    const onChange = (e: MediaQueryListEvent) => {
+    this.boundReducedMotionChange = (e: MediaQueryListEvent) => {
       this.reducedMotion = e.matches;
       this.stage3D.setReducedMotion(this.reducedMotion);
       this.matchCenter.setReducedMotion(this.reducedMotion);
@@ -476,16 +524,32 @@ class SlaviaPortalApp {
       this.cursor.setReducedMotion(this.reducedMotion);
       this.stageEl.classList.toggle('rm', this.reducedMotion);
     };
-    this.reducedMotionQuery.addEventListener('change', onChange);
+    this.reducedMotionQuery.addEventListener(
+      'change',
+      this.boundReducedMotionChange
+    );
   }
 
   public dispose(): void {
+    if (this.boundDocClick) {
+      document.removeEventListener('click', this.boundDocClick);
+    }
+    if (this.boundWindowKeyDown) {
+      window.removeEventListener('keydown', this.boundWindowKeyDown);
+    }
+    if (this.boundReducedMotionChange) {
+      this.reducedMotionQuery.removeEventListener(
+        'change',
+        this.boundReducedMotionChange
+      );
+    }
     this.sectionObserver?.disconnect();
     this.navObserver?.disconnect();
     this.introAnimations.commitAndCancelAll();
     this.introSplash.dispose();
     this.matchCenter.dispose();
     this.pages.dispose();
+    this.modal.dispose();
     this.stage3D.dispose();
     this.carousel.dispose();
     this.cursor.dispose();
