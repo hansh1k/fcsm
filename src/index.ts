@@ -89,8 +89,6 @@ class SlaviaPortalApp {
 
     this.carousel = new PlayerCarousel({
       onOpenModal: (player) => this.modal.openPlayer(player),
-      onPinHover: (active) =>
-        this.cursor.setOverrideMode(active ? 'pin' : null),
     });
     this.carousel.setReducedMotion(this.reducedMotion);
 

@@ -7,7 +7,6 @@ import {
 
 export interface PlayerCarouselOptions {
   onOpenModal: (player: PlayerData) => void;
-  onPinHover?: (active: boolean) => void;
 }
 
 /**
@@ -25,7 +24,6 @@ export class PlayerCarousel {
   private readonly card3dEl: HTMLElement;
   private readonly sheenEl: HTMLElement;
   private readonly plateEl: HTMLElement;
-  private readonly pinsEl: HTMLElement;
   private readonly dossierEl: HTMLElement;
   private readonly dossierNumberEl: HTMLElement;
   private readonly dossierRoleEl: HTMLElement;
@@ -44,7 +42,6 @@ export class PlayerCarousel {
   private readonly btnOpenModalDossier: HTMLButtonElement;
 
   private currentIndex = 0;
-  private activePinKey: string | null = null;
   private reducedMotion = false;
 
   // Autoplay state
@@ -75,7 +72,6 @@ export class PlayerCarousel {
     this.card3dEl = document.getElementById('player-card-3d')!;
     this.sheenEl = document.getElementById('player-card-sheen')!;
     this.plateEl = document.getElementById('player-plate')!;
-    this.pinsEl = document.getElementById('player-pins')!;
     this.dossierEl = document.getElementById('player-dossier')!;
     this.dossierNumberEl = document.getElementById('dossier-number')!;
     this.dossierRoleEl = document.getElementById('dossier-role')!;
@@ -140,7 +136,6 @@ export class PlayerCarousel {
       direction ?? (normalized > this.currentIndex ? 1 : -1);
     this.currentIndex = normalized;
     this.autoplayElapsed = 0;
-    this.activePinKey = null;
 
     if (!this.reducedMotion) {
       // Launch spring impulse on slide change
@@ -296,60 +291,6 @@ export class PlayerCarousel {
     // Render bespoke editorial jersey & heraldic visual plate
     this.plateEl.innerHTML = this.createPlayerPlateMarkup(player);
 
-    // Render interactive hotspot pins
-    this.pinsEl.innerHTML = '';
-    player.pins.forEach((pin, pinIdx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'player-pin';
-      btn.style.left = `${pin.x}%`;
-      btn.style.top = `${pin.y}%`;
-      btn.dataset.dossierKey = pin.dossierKey;
-      btn.setAttribute('data-cursor', 'pin');
-      btn.setAttribute(
-        'aria-label',
-        `${pin.label} — перейти к пункту досье игрока`
-      );
-      btn.innerHTML = `
-        <span class="pin-core"></span>
-        <span class="pin-tag">${pin.shortTag}</span>
-        <span class="pin-tooltip">${pin.label}</span>
-      `;
-
-      btn.addEventListener('pointerenter', () => {
-        this.highlightDossierKey(pin.dossierKey, false);
-        this.options.onPinHover?.(true);
-      });
-      btn.addEventListener('pointerleave', () => {
-        if (this.activePinKey !== pin.dossierKey) {
-          this.highlightDossierKey(this.activePinKey, false);
-        }
-        this.options.onPinHover?.(false);
-      });
-      btn.addEventListener('focus', () => {
-        this.highlightDossierKey(pin.dossierKey, false);
-      });
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.activePinKey = pin.dossierKey;
-        this.highlightDossierKey(pin.dossierKey, true);
-      });
-
-      this.pinsEl.appendChild(btn);
-
-      if (!initial) {
-        this.animRegistry.run(
-          btn,
-          [
-            {opacity: 0, transform: 'translate(-50%, -50%) scale(0.4)'},
-            {opacity: 1, transform: 'translate(-50%, -50%) scale(1)'},
-          ],
-          {duration: 360, delay: 140 + pinIdx * 55, easing: EASINGS.EASE_OUT},
-          this.reducedMotion
-        );
-      }
-    });
-
     // Update dossier identity
     this.dossierNumberEl.textContent = player.number;
     this.dossierRoleEl.textContent = player.role;
@@ -374,7 +315,7 @@ export class PlayerCarousel {
         this.highlightDossierKey(block.key, false)
       );
       card.addEventListener('pointerleave', () =>
-        this.highlightDossierKey(this.activePinKey, false)
+        this.highlightDossierKey(null, false)
       );
       card.addEventListener('focus', () =>
         this.highlightDossierKey(block.key, false)
@@ -420,11 +361,6 @@ export class PlayerCarousel {
   }
 
   private highlightDossierKey(key: string | null, scrollIntoView: boolean): void {
-    const pinEls = this.pinsEl.querySelectorAll<HTMLElement>('.player-pin');
-    pinEls.forEach((p) => {
-      p.classList.toggle('is-active', Boolean(key && p.dataset.dossierKey === key));
-    });
-
     const cardEls =
       this.dossierCardsEl.querySelectorAll<HTMLElement>('.dossier-card');
     cardEls.forEach((card) => {
