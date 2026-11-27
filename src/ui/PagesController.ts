@@ -9,6 +9,13 @@ import {
   type NewsCategory,
   type PageId,
 } from '../data/pagesData.ts';
+import {
+  CLUB_SHOP_INFO,
+  OFFICIAL_STORE_URL,
+  STORE_KITS,
+  type StoreKitItem,
+} from '../data/storeData.ts';
+import {KitRing3D} from '../scene/KitRing3D.ts';
 import {AnimationRegistry, EASINGS, triggerLightSweep} from './animations.ts';
 
 interface PagesControllerCallbacks {
@@ -22,15 +29,22 @@ interface ResolvedRoute {
   scrollTargetId?: string;
 }
 
+interface StoreBagEntry {
+  kitId: string;
+  size: string;
+  qty: number;
+}
+
 const PAGE_TITLES: Record<PageId, string> = {
   home: 'ФК «Славия-Мозырь» — Интерактивный портал',
   news: 'Новости — ФК «Славия-Мозырь»',
   history: 'История клуба — ФК «Славия-Мозырь»',
   partners: 'Партнёры — ФК «Славия-Мозырь»',
+  store: 'Магазин атрибутики — ФК «Славия-Мозырь»',
   'not-found': '404 — Страница не найдена · ФК «Славия-Мозырь»',
 };
 
-const SUBPAGE_IDS = new Set<PageId>(['news', 'history', 'partners']);
+const SUBPAGE_IDS = new Set<PageId>(['news', 'history', 'partners', 'store']);
 const HOME_SECTION_ANCHORS = new Set([
   'hero',
   'trophies',
@@ -70,7 +84,17 @@ export class PagesController {
   // History page state
   private activeEraId = 'all';
 
+  // Store page state (3D kit ring & order summary)
+  private kitRing3D: KitRing3D | null = null;
+  private readonly storeAnims = new AnimationRegistry();
+  private selectedKitIndex = 0;
+  private selectedKitSize = 'L';
+  private storeBag: StoreBagEntry[] = [];
+  private pickupPoint: 'fanshop' | 'stadium' = 'fanshop';
+  private orderConfirmedNote = '';
+
   private readonly boundRouteSync: () => void;
+  private readonly boundStoreKeyDown: (e: KeyboardEvent) => void;
 
   constructor(callbacks: PagesControllerCallbacks) {
     this.callbacks = callbacks;
@@ -78,6 +102,7 @@ export class PagesController {
     this.renderNewsPageShell();
     this.renderHistoryPageShell();
     this.renderPartnersPageShell();
+    this.renderStorePageShell();
     this.renderNotFoundPageShell();
 
     this.boundRouteSync = () => {
@@ -92,6 +117,34 @@ export class PagesController {
     window.addEventListener('hashchange', this.boundRouteSync);
     window.addEventListener('popstate', this.boundRouteSync);
 
+    this.boundStoreKeyDown = (e: KeyboardEvent) => {
+      if (this.currentPage !== 'store' || !this.kitRing3D) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const modal = document.getElementById('detail-modal');
+      if (modal && !modal.hidden) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        this.kitRing3D.setAutoRotate(false);
+        this.syncAutoRotateButton();
+        this.kitRing3D.step(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        this.kitRing3D.setAutoRotate(false);
+        this.syncAutoRotateButton();
+        this.kitRing3D.step(-1);
+      }
+    };
+    window.addEventListener('keydown', this.boundStoreKeyDown);
+
     // Apply initial route from URL pathname & hash (supports deep links and custom 404)
     const initial = this.resolveRouteFromLocation();
     this.initialScrollTargetId = initial.scrollTargetId;
@@ -103,6 +156,8 @@ export class PagesController {
 
   public setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
+    this.kitRing3D?.setReducedMotion(reduced);
+    this.syncAutoRotateButton();
   }
 
   public getCurrentPage(): PageId {
@@ -226,6 +281,16 @@ export class PagesController {
     }
 
     this.callbacks.onPageChange(page);
+
+    if (this.kitRing3D) {
+      const isStore = page === 'store';
+      this.kitRing3D.setActive(isStore);
+      if (isStore) {
+        requestAnimationFrame(() => {
+          this.kitRing3D?.handleResize();
+        });
+      }
+    }
 
     if (scrollTargetId && page === 'home') {
       requestAnimationFrame(() => {
@@ -828,6 +893,679 @@ export class PagesController {
   }
 
   /* ============================================================
+     PAGE: МАГАЗИН АТРИБУТИКИ (3D RING KIT SHOWCASE)
+     ============================================================ */
+  private renderStorePageShell(): void {
+    const host = document.getElementById('page-store');
+    if (!host) return;
+
+    const totalFormatted = String(STORE_KITS.length).padStart(2, '0');
+    const thumbsHtml = STORE_KITS.map(
+      (kit, idx) => `
+      <button
+        type="button"
+        class="store-kit-thumb${idx === 0 ? ' is-active' : ''}"
+        data-kit-index="${idx}"
+        data-cursor="hover"
+        role="tab"
+        aria-selected="${String(idx === 0)}"
+        aria-label="${kit.name} — ${kit.priceFormatted}"
+      >
+        <span class="store-thumb-index mono-accent">${kit.indexLabel}</span>
+        <span class="store-thumb-img-wrap">
+          <img
+            src="${kit.imageSrc}"
+            alt="${kit.shortName}"
+            referrerpolicy="no-referrer"
+            loading="lazy"
+          />
+        </span>
+        <span class="store-thumb-name">${kit.shortName}</span>
+        <span class="store-thumb-price mono-accent">${kit.priceFormatted}</span>
+      </button>`
+    ).join('');
+
+    host.innerHTML = `
+      <section class="section subpage-section store-section" aria-labelledby="store-heading">
+        <header class="subpage-hero store-hero">
+          <div class="subpage-kicker-row">
+            <span class="section-index">Официальный фан-шоп · Экипировка Joma</span>
+            <a
+              href="${OFFICIAL_STORE_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="store-official-link"
+              data-cursor="hover"
+            >
+              fcslavia.by/ru/store/36 ↗
+            </a>
+          </div>
+          <h1 id="store-heading" class="subpage-title mask-box">
+            <span class="mask-inner">Магазин атрибутики ФК «Славия-Мозырь»</span>
+          </h1>
+          <p class="subpage-lead mask-box">
+            <span class="mask-inner">
+              Круговая 3D-витрина официальной игровой формы Joma: нажмите на любой комплект в кольце
+              или вращайте сцену — выбранная форма выйдет на передний план, а справа откроются
+              подробные характеристики и стоимость.
+            </span>
+          </p>
+        </header>
+
+        <!-- Primary Interactive 3D Ring Showcase + Side Price & Info Panel -->
+        <div class="store-showcase-split">
+          <div class="store-ring-column">
+            <div class="store-ring-stage-wrap">
+              <div class="store-ring-hud-top">
+                <span id="store-ring-counter" class="store-ring-counter mono-accent">01 / ${totalFormatted}</span>
+                <span id="store-ring-hover-hint" class="store-ring-hover-hint">
+                  Нажмите на форму в кольце или потяните сцену ← / →
+                </span>
+              </div>
+
+              <div
+                id="kit-ring-stage"
+                class="kit-ring-stage"
+                data-cursor="drag"
+                aria-label="Интерактивная 3D-витрина игровой формы в виде кольца"
+              ></div>
+
+              <div class="store-ring-controls">
+                <button
+                  type="button"
+                  id="btn-kit-prev"
+                  class="btn-circle store-ring-arrow"
+                  data-cursor="hover"
+                  aria-label="Предыдущая форма по кругу"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path
+                      d="M12.5 5 7.5 10l5 5"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-kit-autorotate"
+                  class="btn-icon-text store-autorotate-btn"
+                  data-cursor="hover"
+                  aria-pressed="false"
+                >
+                  <span id="kit-autorotate-label">Автокруг: выкл</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-kit-next"
+                  class="btn-circle store-ring-arrow"
+                  data-cursor="hover"
+                  aria-label="Следующая форма по кругу"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path
+                      d="M7.5 5 12.5 10l-5 5"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 6-Kit Direct Ring Selector Strip -->
+            <div
+              id="store-kit-thumbs"
+              class="store-kit-thumbs"
+              role="tablist"
+              aria-label="Выбор модели игровой формы"
+            >
+              ${thumbsHtml}
+            </div>
+          </div>
+
+          <!-- Side Info & Pricing Panel Linked to Foreground 3D Kit -->
+          <aside
+            id="store-info-panel"
+            class="store-info-panel sweep-host"
+            aria-live="polite"
+            aria-label="Информация и стоимость выбранной формы"
+          ></aside>
+        </div>
+
+        <!-- Interactive Reservation / Order Bag Panel (Revealed when items are added) -->
+        <section
+          id="store-bag-panel"
+          class="mc-panel store-bag-panel"
+          aria-labelledby="store-bag-heading"
+          hidden
+        ></section>
+
+        <!-- Official Club Fan-Shop Info Cards (fcslavia.by/ru/store/36) -->
+        <div class="store-shop-grid" aria-label="Информация о клубном фан-шопе">
+          <article class="store-shop-card">
+            <span class="store-shop-kicker mono-accent">01 · Фан-шоп в Мозыре</span>
+            <h2 class="store-shop-title">Адрес клубного магазина</h2>
+            <p class="store-shop-value">${CLUB_SHOP_INFO.address}</p>
+            <p class="store-shop-note">${CLUB_SHOP_INFO.brandPartner}</p>
+          </article>
+
+          <article class="store-shop-card">
+            <span class="store-shop-kicker mono-accent">02 · Режим работы</span>
+            <h2 class="store-shop-title">График выдачи и примерки</h2>
+            <p class="store-shop-value">${CLUB_SHOP_INFO.schedule}</p>
+            <p class="store-shop-note">Доступна примерка игровой экипировки и подбор размера на месте.</p>
+          </article>
+
+          <article class="store-shop-card">
+            <span class="store-shop-kicker mono-accent">03 · Дни матчей</span>
+            <h2 class="store-shop-title">Стадион «Юность»</h2>
+            <p class="store-shop-value">${CLUB_SHOP_INFO.matchdayPoint}</p>
+            <a
+              href="${OFFICIAL_STORE_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="partner-ext-link store-shop-link"
+              data-cursor="hover"
+            >
+              Открыть каталог на fcslavia.by ↗
+            </a>
+          </article>
+        </div>
+      </section>
+    `;
+
+    // Initialize the side panel immediately for kit #0
+    this.updateStoreInfoPanel(STORE_KITS[0], false);
+    this.renderStoreBag();
+
+    // Mount the 3D circular ring inside #kit-ring-stage
+    const stageEl = host.querySelector<HTMLElement>('#kit-ring-stage');
+    if (stageEl) {
+      this.kitRing3D = new KitRing3D(stageEl, STORE_KITS, {
+        onSelect: (kit, index) => {
+          this.handleKitSelected(kit, index, true);
+        },
+        onHover: (hoveredKit) => {
+          const hint = document.getElementById('store-ring-hover-hint');
+          if (!hint) return;
+          if (hoveredKit) {
+            hint.textContent = `${hoveredKit.shortName} · ${hoveredKit.priceFormatted}`;
+            hint.classList.add('is-highlighted');
+          } else {
+            hint.textContent = 'Нажмите на форму в кольце или потяните сцену ← / →';
+            hint.classList.remove('is-highlighted');
+          }
+        },
+      });
+      this.kitRing3D.setReducedMotion(this.reducedMotion);
+    }
+
+    this.bindStoreControls(host);
+  }
+
+  private handleKitSelected(
+    kit: StoreKitItem,
+    index: number,
+    animate: boolean
+  ): void {
+    this.selectedKitIndex = index;
+    if (!kit.sizes.includes(this.selectedKitSize)) {
+      this.selectedKitSize = kit.sizes[Math.min(3, kit.sizes.length - 1)] ?? 'L';
+    }
+
+    const counter = document.getElementById('store-ring-counter');
+    if (counter) {
+      counter.textContent = `${kit.indexLabel} / ${String(STORE_KITS.length).padStart(2, '0')}`;
+    }
+
+    const thumbs = document.querySelectorAll<HTMLButtonElement>(
+      '#store-kit-thumbs .store-kit-thumb'
+    );
+    thumbs.forEach((btn) => {
+      const btnIdx = Number(btn.dataset.kitIndex);
+      const isActive = btnIdx === index;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+      if (isActive && window.innerWidth <= 900) {
+        btn.scrollIntoView({
+          behavior: this.reducedMotion ? 'auto' : 'smooth',
+          inline: 'center',
+          block: 'nearest',
+        });
+      }
+    });
+
+    this.syncAutoRotateButton();
+    this.updateStoreInfoPanel(kit, animate);
+  }
+
+  private updateStoreInfoPanel(kit: StoreKitItem, animate: boolean): void {
+    const panel = document.getElementById('store-info-panel');
+    if (!panel) return;
+
+    const sizesHtml = kit.sizes
+      .map(
+        (size) => `
+        <button
+          type="button"
+          class="store-size-btn${size === this.selectedKitSize ? ' is-active' : ''}"
+          data-kit-size="${size}"
+          data-cursor="hover"
+          aria-pressed="${String(size === this.selectedKitSize)}"
+        >
+          ${size}
+        </button>`
+      )
+      .join('');
+
+    const specsHtml = kit.specs
+      .map(
+        (spec) => `
+        <div class="store-spec-item">
+          <span class="store-spec-label">${spec.label}</span>
+          <span class="store-spec-value">${spec.value}</span>
+        </div>`
+      )
+      .join('');
+
+    const bagCount = this.storeBag.reduce((sum, item) => sum + item.qty, 0);
+
+    panel.innerHTML = `
+      <div class="store-info-inner">
+        <div class="store-info-top">
+          <span class="store-kit-badge">${kit.badge}</span>
+          <span class="store-kit-sku mono-accent">Арт. ${kit.sku}</span>
+        </div>
+
+        <div class="store-info-kicker">${kit.typeLabel} · ${kit.colorLabel}</div>
+        <h2 class="store-info-title">${kit.name}</h2>
+        <p class="store-info-collection">${kit.collection}</p>
+
+        <div class="store-price-block">
+          <div class="store-price-main">
+            <span class="store-price-value mono-accent">${kit.priceByn.toFixed(2)}</span>
+            <span class="store-price-currency">BYN</span>
+          </div>
+          <span class="store-stock-note">В наличии · фан-шоп Мозырь</span>
+        </div>
+
+        <p class="store-info-desc">${kit.description}</p>
+
+        <div class="store-specs-grid">
+          ${specsHtml}
+        </div>
+
+        <div class="store-size-block">
+          <div class="store-size-head">
+            <span class="store-size-label">Выберите размер</span>
+            <span class="store-size-selected mono-accent">${this.selectedKitSize}</span>
+          </div>
+          <div class="store-sizes-row" role="group" aria-label="Размер игровой формы">
+            ${sizesHtml}
+          </div>
+        </div>
+
+        <div class="store-info-actions">
+          <button
+            type="button"
+            id="btn-add-to-bag"
+            class="btn-primary sweep-host store-add-btn"
+            data-cursor="hover"
+          >
+            <span>Добавить в заявку${bagCount > 0 ? ` (${bagCount})` : ''}</span>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M10 4.5v11M4.5 10h11"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+
+          <a
+            href="${kit.storeUrl}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-ghost store-ext-btn"
+            data-cursor="hover"
+          >
+            Купить на fcslavia.by ↗
+          </a>
+        </div>
+      </div>
+    `;
+
+    if (animate && !this.reducedMotion) {
+      const inner = panel.querySelector<HTMLElement>('.store-info-inner');
+      if (inner) {
+        this.storeAnims.commitAndCancelAll();
+        this.storeAnims.run(
+          inner,
+          [
+            {opacity: 0, transform: 'translateX(16px)'},
+            {opacity: 1, transform: 'translateX(0)'},
+          ],
+          {duration: 380, easing: EASINGS.EASE_OUT},
+          this.reducedMotion
+        );
+      }
+      triggerLightSweep(panel, this.reducedMotion);
+    }
+  }
+
+  private bindStoreControls(host: HTMLElement): void {
+    const prevBtn = host.querySelector<HTMLButtonElement>('#btn-kit-prev');
+    const nextBtn = host.querySelector<HTMLButtonElement>('#btn-kit-next');
+    const autoBtn = host.querySelector<HTMLButtonElement>('#btn-kit-autorotate');
+
+    prevBtn?.addEventListener('click', () => {
+      if (!this.kitRing3D) return;
+      this.kitRing3D.setAutoRotate(false);
+      this.syncAutoRotateButton();
+      this.kitRing3D.step(-1);
+    });
+
+    nextBtn?.addEventListener('click', () => {
+      if (!this.kitRing3D) return;
+      this.kitRing3D.setAutoRotate(false);
+      this.syncAutoRotateButton();
+      this.kitRing3D.step(1);
+    });
+
+    autoBtn?.addEventListener('click', () => {
+      if (!this.kitRing3D) return;
+      const nextState = !this.kitRing3D.isAutoRotateEnabled();
+      this.kitRing3D.setAutoRotate(nextState);
+      this.syncAutoRotateButton();
+    });
+
+    host.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      // Thumbnail click -> rotate 3D ring to selected kit
+      const thumbBtn = target.closest<HTMLButtonElement>('[data-kit-index]');
+      if (thumbBtn && this.kitRing3D) {
+        const idx = Number(thumbBtn.dataset.kitIndex);
+        if (!Number.isNaN(idx)) {
+          this.kitRing3D.setAutoRotate(false);
+          this.syncAutoRotateButton();
+          if (idx === this.selectedKitIndex) {
+            this.updateStoreInfoPanel(STORE_KITS[idx], true);
+          } else {
+            this.kitRing3D.selectIndex(idx, true);
+          }
+        }
+        return;
+      }
+
+      // Size button click
+      const sizeBtn = target.closest<HTMLButtonElement>('[data-kit-size]');
+      if (sizeBtn) {
+        const size = sizeBtn.dataset.kitSize;
+        if (size) {
+          this.selectedKitSize = size;
+          host
+            .querySelectorAll<HTMLButtonElement>('[data-kit-size]')
+            .forEach((b) => {
+              const active = b.dataset.kitSize === size;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-pressed', String(active));
+            });
+          const label = host.querySelector<HTMLElement>('.store-size-selected');
+          if (label) label.textContent = size;
+        }
+        return;
+      }
+
+      // Add selected kit to reservation bag
+      if (target.closest('#btn-add-to-bag')) {
+        const currentKit = STORE_KITS[this.selectedKitIndex];
+        if (!currentKit) return;
+        this.orderConfirmedNote = '';
+        const existing = this.storeBag.find(
+          (item) =>
+            item.kitId === currentKit.id && item.size === this.selectedKitSize
+        );
+        if (existing) {
+          existing.qty += 1;
+        } else {
+          this.storeBag.push({
+            kitId: currentKit.id,
+            size: this.selectedKitSize,
+            qty: 1,
+          });
+        }
+        const addBtn = host.querySelector<HTMLElement>('#btn-add-to-bag');
+        if (addBtn) triggerLightSweep(addBtn, this.reducedMotion);
+        this.updateStoreInfoPanel(currentKit, false);
+        this.renderStoreBag();
+        return;
+      }
+
+      // Bag quantity adjust
+      const qtyBtn = target.closest<HTMLButtonElement>('[data-bag-action]');
+      if (qtyBtn) {
+        const action = qtyBtn.dataset.bagAction;
+        const idx = Number(qtyBtn.dataset.bagIndex);
+        if (!Number.isNaN(idx) && this.storeBag[idx]) {
+          this.orderConfirmedNote = '';
+          if (action === 'inc') {
+            this.storeBag[idx].qty += 1;
+          } else if (action === 'dec') {
+            this.storeBag[idx].qty -= 1;
+            if (this.storeBag[idx].qty <= 0) {
+              this.storeBag.splice(idx, 1);
+            }
+          } else if (action === 'remove') {
+            this.storeBag.splice(idx, 1);
+          }
+          this.updateStoreInfoPanel(STORE_KITS[this.selectedKitIndex], false);
+          this.renderStoreBag();
+        }
+        return;
+      }
+
+      // Pickup point toggle
+      const pickupBtn = target.closest<HTMLButtonElement>('[data-pickup-point]');
+      if (pickupBtn) {
+        const mode = pickupBtn.dataset.pickupPoint as 'fanshop' | 'stadium' | undefined;
+        if (mode) {
+          this.pickupPoint = mode;
+          this.orderConfirmedNote = '';
+          this.renderStoreBag();
+        }
+        return;
+      }
+
+      // Confirm reservation in fan-shop
+      if (target.closest('#btn-confirm-reserve')) {
+        const total = this.getStoreBagTotal();
+        const code = `SLV-${String(Math.floor(1000 + Math.random() * 9000))}`;
+        const locationLabel =
+          this.pickupPoint === 'fanshop'
+            ? CLUB_SHOP_INFO.address
+            : 'фирменная палатка на стадионе «Юность» в день матча';
+        this.orderConfirmedNote = `Предзаказ ${code} на сумму ${total.toFixed(2)} BYN сформирован. Пункт выдачи: ${locationLabel}. Для подтверждения наличия также доступен официальный каталог fcslavia.by/ru/store/36.`;
+        this.renderStoreBag();
+        return;
+      }
+
+      // Clear bag
+      if (target.closest('#btn-clear-bag')) {
+        this.storeBag = [];
+        this.orderConfirmedNote = '';
+        this.updateStoreInfoPanel(STORE_KITS[this.selectedKitIndex], false);
+        this.renderStoreBag();
+      }
+    });
+  }
+
+  private syncAutoRotateButton(): void {
+    const autoBtn = document.getElementById('btn-kit-autorotate');
+    const autoLabel = document.getElementById('kit-autorotate-label');
+    if (!autoBtn || !autoLabel) return;
+    const isOn = this.kitRing3D?.isAutoRotateEnabled() ?? false;
+    autoBtn.setAttribute('aria-pressed', String(isOn));
+    autoBtn.classList.toggle('is-active', isOn);
+    autoLabel.textContent = isOn ? 'Автокруг: вкл' : 'Автокруг: выкл';
+  }
+
+  private getStoreBagTotal(): number {
+    return this.storeBag.reduce((sum, entry) => {
+      const kit = STORE_KITS.find((k) => k.id === entry.kitId);
+      return sum + (kit ? kit.priceByn * entry.qty : 0);
+    }, 0);
+  }
+
+  private renderStoreBag(): void {
+    const panel = document.getElementById('store-bag-panel');
+    if (!panel) return;
+
+    if (this.storeBag.length === 0) {
+      panel.hidden = true;
+      panel.innerHTML = '';
+      return;
+    }
+
+    panel.hidden = false;
+    const totalByn = this.getStoreBagTotal();
+    const totalCount = this.storeBag.reduce((sum, item) => sum + item.qty, 0);
+
+    const rowsHtml = this.storeBag
+      .map((entry, idx) => {
+        const kit = STORE_KITS.find((k) => k.id === entry.kitId);
+        if (!kit) return '';
+        const subtotal = kit.priceByn * entry.qty;
+        return `
+          <div class="store-bag-row">
+            <div class="store-bag-item-main">
+              <div class="store-bag-thumb">
+                <img src="${kit.imageSrc}" alt="${kit.shortName}" referrerpolicy="no-referrer" />
+              </div>
+              <div class="store-bag-copy">
+                <div class="store-bag-name">${kit.name}</div>
+                <div class="store-bag-meta">
+                  <span>Размер: <strong class="mono-accent">${entry.size}</strong></span>
+                  <span class="meta-sep" aria-hidden="true">·</span>
+                  <span class="mono-accent">${kit.priceFormatted} / шт.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="store-bag-controls">
+              <div class="store-qty-group">
+                <button
+                  type="button"
+                  class="store-qty-btn"
+                  data-bag-action="dec"
+                  data-bag-index="${idx}"
+                  data-cursor="hover"
+                  aria-label="Уменьшить количество"
+                >−</button>
+                <span class="store-qty-val mono-accent">${entry.qty}</span>
+                <button
+                  type="button"
+                  class="store-qty-btn"
+                  data-bag-action="inc"
+                  data-bag-index="${idx}"
+                  data-cursor="hover"
+                  aria-label="Увеличить количество"
+                >+</button>
+              </div>
+              <span class="store-bag-subtotal mono-accent">${subtotal.toFixed(2)} BYN</span>
+              <button
+                type="button"
+                class="store-bag-remove"
+                data-bag-action="remove"
+                data-bag-index="${idx}"
+                data-cursor="hover"
+                aria-label="Удалить позицию"
+              >✕</button>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    panel.innerHTML = `
+      <div class="mc-panel-head">
+        <div>
+          <h2 id="store-bag-heading" class="mc-panel-title">
+            Заявка на экипировку · ${totalCount} поз.
+          </h2>
+          <p class="mc-panel-sub">
+            Соберите нужные комплекты и выберите удобный пункт получения в Мозыре
+          </p>
+        </div>
+        <div class="store-bag-total-wrap">
+          <span class="store-bag-total-label">Итого</span>
+          <strong class="store-bag-total-val mono-accent">${totalByn.toFixed(2)} BYN</strong>
+        </div>
+      </div>
+
+      <div class="store-bag-list">
+        ${rowsHtml}
+      </div>
+
+      <div class="store-bag-footer">
+        <div class="mc-segmented" role="group" aria-label="Пункт выдачи">
+          <button
+            type="button"
+            class="mc-seg-btn${this.pickupPoint === 'fanshop' ? ' is-active' : ''}"
+            data-pickup-point="fanshop"
+            data-cursor="hover"
+            aria-pressed="${String(this.pickupPoint === 'fanshop')}"
+          >
+            Фан-шоп · ул. Интернациональная, 48
+          </button>
+          <button
+            type="button"
+            class="mc-seg-btn${this.pickupPoint === 'stadium' ? ' is-active' : ''}"
+            data-pickup-point="stadium"
+            data-cursor="hover"
+            aria-pressed="${String(this.pickupPoint === 'stadium')}"
+          >
+            Палатка на стадионе «Юность»
+          </button>
+        </div>
+
+        <div class="store-bag-actions">
+          <button
+            type="button"
+            id="btn-confirm-reserve"
+            class="btn-primary sweep-host"
+            data-cursor="hover"
+          >
+            <span>Сформировать резерв</span>
+          </button>
+          <button
+            type="button"
+            id="btn-clear-bag"
+            class="btn-ghost"
+            data-cursor="hover"
+          >
+            Очистить
+          </button>
+        </div>
+      </div>
+
+      ${
+        this.orderConfirmedNote
+          ? `<div class="store-reserve-confirm" role="status">${this.orderConfirmedNote}</div>`
+          : ''
+      }
+    `;
+  }
+
+  /* ============================================================
      PAGE: 404 — СТРАНИЦА НЕ НАЙДЕНА
      ============================================================ */
   private renderNotFoundPageShell(): void {
@@ -914,6 +1652,14 @@ export class PagesController {
             >
               Партнёры
             </button>
+            <button
+              type="button"
+              class="btn-ghost"
+              data-page-link="store"
+              data-cursor="hover"
+            >
+              Магазин
+            </button>
           </div>
         </div>
       </section>
@@ -923,6 +1669,10 @@ export class PagesController {
   public dispose(): void {
     window.removeEventListener('hashchange', this.boundRouteSync);
     window.removeEventListener('popstate', this.boundRouteSync);
+    window.removeEventListener('keydown', this.boundStoreKeyDown);
+    this.kitRing3D?.dispose();
+    this.kitRing3D = null;
+    this.storeAnims.commitAndCancelAll();
     this.pageAnims.commitAndCancelAll();
   }
 }

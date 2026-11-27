@@ -1,7 +1,7 @@
 import heritageTunnelImg from '../assets/images/club_heritage_tunnel_1795674872466.jpg';
 import stadiumYunostImg from '../assets/images/stadium_yunost_night_1795674870952.jpg';
 
-export type PageId = 'home' | 'news' | 'history' | 'partners' | 'not-found';
+export type PageId = 'home' | 'news' | 'history' | 'partners' | 'store' | 'not-found';
 
 export type NewsCategory = 'team' | 'cup' | 'academy';
 

@@ -3928,6 +3928,644 @@ button {
   padding-top: 8px;
 }
 
+/* ---------- CLUB STORE PAGE (3D RING KIT SHOWCASE) ---------- */
+.store-section {
+  gap: clamp(24px, 3vw, 36px);
+}
+
+.store-official-link {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 0.2s ease;
+}
+
+.store-official-link:hover {
+  color: var(--light);
+}
+
+.store-showcase-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.68fr);
+  gap: clamp(18px, 2.4vw, 28px);
+  align-items: start;
+}
+
+.store-ring-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.store-ring-stage-wrap {
+  position: relative;
+  border: 1px solid var(--hairline-warm);
+  background:
+    radial-gradient(
+      ellipse 72% 62% at 50% 48%,
+      rgba(217, 30, 42, 0.14) 0%,
+      rgba(26, 17, 17, 0.86) 46%,
+      rgba(11, 10, 10, 0.96) 100%
+    );
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.store-ring-hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 11, 11, 0.72) 0%,
+    rgba(12, 11, 11, 0) 100%
+  );
+}
+
+.store-ring-counter {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  padding: 4px 10px;
+  border: 1px solid rgba(242, 201, 76, 0.3);
+  background: rgba(12, 11, 11, 0.68);
+}
+
+.store-ring-hover-hint {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: right;
+  transition: color 0.2s ease;
+}
+
+.store-ring-hover-hint.is-highlighted {
+  color: var(--gold);
+}
+
+.kit-ring-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(430px, 56vh, 570px);
+  min-height: 410px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kit-ring-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.kit-ring-canvas.is-dragging {
+  cursor: grabbing !important;
+}
+
+.store-ring-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hairline);
+  background: rgba(12, 11, 11, 0.86);
+}
+
+.store-autorotate-btn.is-active {
+  color: var(--gold);
+  border-color: rgba(242, 201, 76, 0.45);
+  background: rgba(242, 201, 76, 0.08);
+}
+
+/* 6-Kit Direct Ring Selector Strip */
+.store-kit-thumbs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.store-kit-thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 11px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  border-bottom: 2px solid transparent;
+  text-align: center;
+  transition:
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.store-kit-thumb:hover {
+  border-color: rgba(237, 227, 218, 0.34);
+  background: rgba(26, 22, 21, 0.94);
+  transform: translateY(-2px);
+}
+
+.store-kit-thumb.is-active {
+  border-color: rgba(242, 201, 76, 0.45);
+  border-bottom-color: var(--red);
+  background: linear-gradient(
+    180deg,
+    rgba(217, 30, 42, 0.14) 0%,
+    rgba(19, 17, 17, 0.96) 100%
+  );
+}
+
+.store-thumb-index {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.store-kit-thumb.is-active .store-thumb-index {
+  color: var(--gold);
+}
+
+.store-thumb-img-wrap {
+  width: 62px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.store-thumb-img-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+  transition: transform 0.22s ease;
+}
+
+.store-kit-thumb.is-active .store-thumb-img-wrap img {
+  transform: scale(1.06);
+}
+
+.store-thumb-name {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--warm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 28px;
+}
+
+.store-kit-thumb.is-active .store-thumb-name {
+  color: var(--light);
+  font-weight: 500;
+}
+
+.store-thumb-price {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+/* Side Info & Pricing Panel */
+.store-info-panel {
+  position: relative;
+  background: linear-gradient(
+    158deg,
+    rgba(24, 17, 17, 0.96) 0%,
+    rgba(15, 14, 14, 0.98) 54%,
+    rgba(22, 17, 14, 0.96) 100%
+  );
+  border: 1px solid var(--hairline-warm);
+  border-top: 2px solid var(--red);
+  padding: clamp(20px, 2.4vw, 28px);
+  overflow: hidden;
+}
+
+.store-info-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.store-info-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.store-kit-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding: 4px 9px;
+  border: 1px solid rgba(242, 201, 76, 0.34);
+  background: rgba(242, 201, 76, 0.08);
+}
+
+.store-kit-sku {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.store-info-kicker {
+  font-size: 12.5px;
+  color: var(--copper);
+}
+
+.store-info-title {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.3vw, 31px);
+  font-weight: 500;
+  line-height: 1.08;
+  color: var(--light);
+  text-wrap: balance;
+}
+
+.store-info-collection {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: -6px;
+}
+
+.store-price-block {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.store-price-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.store-price-value {
+  font-size: clamp(32px, 3vw, 42px);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--gold);
+  letter-spacing: -0.02em;
+}
+
+.store-price-currency {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--warm);
+}
+
+.store-stock-note {
+  font-size: 12.5px;
+  color: #8ee0a8;
+}
+
+.store-info-desc {
+  font-size: 14px;
+  line-height: 1.62;
+  color: rgba(237, 227, 218, 0.88);
+}
+
+.store-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.store-spec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.store-spec-label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.store-spec-value {
+  font-size: 13px;
+  color: var(--light);
+  line-height: 1.35;
+}
+
+.store-size-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.store-size-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.store-size-label {
+  color: var(--muted);
+}
+
+.store-size-selected {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.store-sizes-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.store-size-btn {
+  min-height: 40px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--warm);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--hairline);
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.store-size-btn:hover {
+  color: var(--light);
+  border-color: rgba(237, 227, 218, 0.36);
+}
+
+.store-size-btn.is-active {
+  color: var(--deep);
+  background: var(--gold);
+  border-color: var(--gold);
+  font-weight: 600;
+}
+
+.store-info-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.store-add-btn,
+.store-ext-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 46px;
+}
+
+/* Reservation / Order Bag Panel */
+.store-bag-panel[hidden] {
+  display: none;
+}
+
+.store-bag-total-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.store-bag-total-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.store-bag-total-val {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.store-bag-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.store-bag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.store-bag-item-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.store-bag-thumb {
+  width: 52px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 11, 11, 0.72);
+  border: 1px solid var(--hairline);
+  padding: 4px;
+}
+
+.store-bag-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.store-bag-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.store-bag-name {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--light);
+}
+
+.store-bag-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.store-bag-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.store-qty-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--hairline);
+  background: rgba(12, 11, 11, 0.72);
+}
+
+.store-qty-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  color: var(--light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s ease;
+}
+
+.store-qty-btn:hover {
+  background: rgba(237, 227, 218, 0.08);
+}
+
+.store-qty-val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--light);
+}
+
+.store-bag-subtotal {
+  min-width: 88px;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.store-bag-remove {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.store-bag-remove:hover {
+  color: #f06c75;
+  border-color: rgba(217, 30, 42, 0.4);
+}
+
+.store-bag-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.store-bag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.store-reserve-confirm {
+  padding: 14px 16px;
+  border: 1px solid rgba(242, 201, 76, 0.42);
+  background: rgba(242, 201, 76, 0.08);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--light);
+}
+
+/* Official Club Fan-Shop Info Cards */
+.store-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.store-shop-card {
+  padding: 20px 22px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.store-shop-kicker {
+  font-size: 11.5px;
+  color: var(--gold);
+}
+
+.store-shop-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--light);
+}
+
+.store-shop-value {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--warm);
+}
+
+.store-shop-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: auto;
+}
+
+.store-shop-link {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
 /* ============================================================
    RESPONSIVE BREAKPOINTS (Mobile 320px -> Ultrawide 2560px)
    ============================================================ */
@@ -3955,6 +4593,12 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .history-records-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .store-showcase-split {
+    grid-template-columns: 1fr;
+  }
+  .store-shop-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -4344,9 +4988,86 @@ button {
   .news-grid,
   .history-records-grid,
   .stadium-grid,
+  .store-shop-grid,
   .modal-stats-grid,
   .modal-player-stats-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Store 3D Ring & Side Panel Mobile Layout */
+  .kit-ring-stage {
+    height: clamp(340px, 50svh, 430px);
+    min-height: 320px;
+  }
+
+  .store-ring-hud-top {
+    padding: 10px 12px;
+  }
+
+  .store-ring-hover-hint {
+    font-size: 11.5px;
+    max-width: 65%;
+  }
+
+  .store-ring-controls {
+    padding: 10px 12px;
+  }
+
+  .store-kit-thumbs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    gap: 8px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .store-kit-thumbs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .store-kit-thumb {
+    flex: 0 0 116px;
+    scroll-snap-align: center;
+  }
+
+  .store-info-panel {
+    padding: 18px 16px;
+  }
+
+  .store-size-btn {
+    min-height: 44px;
+  }
+
+  .store-bag-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .store-bag-controls {
+    justify-content: space-between;
+  }
+
+  .store-qty-btn,
+  .store-bag-remove {
+    width: 42px;
+    height: 42px;
+  }
+
+  .store-bag-footer,
+  .store-bag-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .store-bag-actions .btn-primary,
+  .store-bag-actions .btn-ghost {
+    width: 100%;
+    min-height: 46px;
   }
 
   .milestone-card {
@@ -4708,8 +5429,13 @@ button {
     gap: 10px;
   }
 
-  .dossier-cards {
+  .dossier-cards,
+  .store-specs-grid {
     grid-template-columns: 1fr;
+  }
+
+  .store-sizes-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .drag-hint {
@@ -4802,6 +5528,7 @@ button {
   .news-card:hover,
   .news-card:hover .news-card-thumb img,
   .partner-card:hover,
+  .store-kit-thumb:hover,
   .btn-primary:hover,
   .social-icon-btn:hover {
     transform: none;
