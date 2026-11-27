@@ -128,13 +128,24 @@ export class AdminPanelController {
 
   private parseErrorMessage(error: unknown): string {
     if (error instanceof Error) {
+      const msg = error.message || '';
+      if (msg.includes('auth/unauthorized-domain')) {
+        const host = window.location.hostname || 'текущий домен';
+        return `Домен «${host}» не добавлен в список разрешённых доменов Firebase Auth. Добавьте его в Firebase Console → Authentication → Settings → Authorized domains.`;
+      }
+      if (msg.includes('auth/popup-blocked')) {
+        return 'Браузер заблокировал всплывающее окно входа Google. Разрешите всплывающие окна или откройте сайт в отдельной вкладке.';
+      }
+      if (msg.includes('auth/popup-closed-by-user')) {
+        return 'Окно входа Google было закрыто до завершения авторизации.';
+      }
       try {
-        const parsed = JSON.parse(error.message) as {error?: string};
+        const parsed = JSON.parse(msg) as {error?: string};
         if (parsed.error) return parsed.error;
       } catch {
         // plain error string
       }
-      return error.message;
+      return msg;
     }
     return 'Произошла ошибка при сохранении данных.';
   }
