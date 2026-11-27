@@ -3950,13 +3950,7 @@ button {
 .store-ring-stage-wrap {
   position: relative;
   border: 1px solid var(--hairline-warm);
-  background:
-    radial-gradient(
-      ellipse 70% 58% at 50% 55%,
-      rgba(217, 30, 42, 0.09) 0%,
-      rgba(15, 13, 13, 0.95) 56%,
-      rgba(9, 8, 8, 0.99) 100%
-    );
+  background: rgba(10, 9, 9, 0.96);
   overflow: hidden;
   display: flex;
   flex-direction: column;

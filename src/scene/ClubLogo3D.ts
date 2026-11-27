@@ -477,6 +477,59 @@ export class ClubLogo3D {
     this.sheenMat.uniforms.uPointer.value.set(pointerX, pointerY);
   }
 
+  /**
+   * Anchors the 3D club emblem at a fixed spatial centerpiece (e.g., center of the Store 3D kit ring)
+   * while preserving its signature floating motion, cursor-tracking 3D tilt, and animated light sheen.
+   */
+  public updateAnchored(
+    dt: number,
+    time: number,
+    pointerX: number,
+    pointerY: number,
+    anchorPos: THREE.Vector3,
+    anchorScale: number
+  ): void {
+    const floatY = this.reducedMotion ? 0 : Math.sin(time * 1.15) * 0.04;
+    const parallaxX = this.reducedMotion ? 0 : pointerX * 0.075;
+    const parallaxY = this.reducedMotion ? 0 : -pointerY * 0.038;
+
+    this.targetPos.set(
+      anchorPos.x + parallaxX,
+      anchorPos.y + floatY + parallaxY,
+      anchorPos.z
+    );
+    this.targetScale.setScalar(anchorScale);
+
+    const damp = this.reducedMotion || dt === 0 ? 1 : 1 - Math.exp(-5.0 * dt);
+    this.currentPos.lerp(this.targetPos, damp);
+    this.currentScale.lerp(this.targetScale, damp);
+    this.root.position.copy(this.currentPos);
+    this.root.scale.copy(this.currentScale);
+
+    // Same responsive 3D cursor-tracking parallax & idle breathing as the main stage crest
+    const targetRotY = this.reducedMotion
+      ? 0
+      : pointerX * 0.42 + Math.sin(time * 0.62) * 0.09;
+    const targetRotX = this.reducedMotion
+      ? 0
+      : pointerY * -0.24 + Math.cos(time * 0.5) * 0.045;
+    const rotDamp = this.reducedMotion || dt === 0 ? 1 : 1 - Math.exp(-5.4 * dt);
+
+    this.emblemGroup.rotation.y = THREE.MathUtils.lerp(
+      this.emblemGroup.rotation.y,
+      targetRotY,
+      rotDamp
+    );
+    this.emblemGroup.rotation.x = THREE.MathUtils.lerp(
+      this.emblemGroup.rotation.x,
+      targetRotX,
+      rotDamp
+    );
+
+    this.sheenMat.uniforms.uTime.value = this.reducedMotion ? 0 : time;
+    this.sheenMat.uniforms.uPointer.value.set(pointerX, pointerY);
+  }
+
   public dispose(): void {
     for (const d of this.disposables) {
       d.dispose();

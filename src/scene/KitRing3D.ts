@@ -16,8 +16,9 @@ interface KitSlotRig {
   garmentMat: THREE.MeshStandardMaterial;
   backMesh: THREE.Mesh;
   backMat: THREE.MeshStandardMaterial;
-  pedestalRing: THREE.Mesh;
+  pedestalGroup: THREE.Group;
   pedestalMat: THREE.MeshStandardMaterial;
+  pedestalInnerMat: THREE.MeshStandardMaterial;
   hitboxMesh: THREE.Mesh;
   aspectRatio: number;
   baseHeight: number;
@@ -65,8 +66,6 @@ export class KitRing3D {
   private textureLoader = new THREE.TextureLoader();
 
   private ringCenterGroup = new THREE.Group();
-  private floorTrackMesh!: THREE.Mesh;
-  private innerTrackMesh!: THREE.Mesh;
   private rimLight!: THREE.PointLight;
   private slots: KitSlotRig[] = [];
   private hitTargets: THREE.Object3D[] = [];
@@ -122,7 +121,6 @@ export class KitRing3D {
     this.boundResize = () => this.handleResize();
 
     this.initScene();
-    this.buildStageEnvironment();
     this.buildKitRing();
     this.bindEvents();
 
@@ -192,54 +190,13 @@ export class KitRing3D {
     this.scene.add(this.ringCenterGroup);
   }
 
-  private buildStageEnvironment(): void {
-    // Deep matte obsidian studio floor disc (zero white specular glare)
-    const floorGeo = new THREE.CircleGeometry(4.35, 88);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x0d0b0b,
-      roughness: 0.96,
-      metalness: 0.04,
-      transparent: true,
-      opacity: 0.88,
-    });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -1.16;
-    this.ringCenterGroup.add(floorMesh);
-
-    // Outer orbital ring track connecting all kit pedestals
-    const outerTrackGeo = new THREE.RingGeometry(2.8, 2.86, 112);
-    const outerTrackMat = new THREE.MeshBasicMaterial({
-      color: 0xf2c94c,
-      transparent: true,
-      opacity: 0.22,
-      side: THREE.DoubleSide,
-    });
-    this.floorTrackMesh = new THREE.Mesh(outerTrackGeo, outerTrackMat);
-    this.floorTrackMesh.rotation.x = -Math.PI / 2;
-    this.floorTrackMesh.position.y = -1.14;
-    this.ringCenterGroup.add(this.floorTrackMesh);
-
-    // Subtle crimson inner orbital accent ring
-    const innerTrackGeo = new THREE.RingGeometry(2.14, 2.17, 112);
-    const innerTrackMat = new THREE.MeshBasicMaterial({
-      color: 0xd91e2a,
-      transparent: true,
-      opacity: 0.2,
-      side: THREE.DoubleSide,
-    });
-    this.innerTrackMesh = new THREE.Mesh(innerTrackGeo, innerTrackMat);
-    this.innerTrackMesh.rotation.x = -Math.PI / 2;
-    this.innerTrackMesh.position.y = -1.14;
-    this.ringCenterGroup.add(this.innerTrackMesh);
-  }
-
   private buildKitRing(): void {
     const count = this.kits.length;
     const stepAngle = (Math.PI * 2) / count;
 
-    // Shared pedestal ring geometry
-    const pedGeo = new THREE.TorusGeometry(0.36, 0.013, 12, 48);
+    // Shared decorative rings positioned strictly beneath each kit
+    const outerPedGeo = new THREE.TorusGeometry(0.38, 0.013, 12, 56);
+    const innerPedGeo = new THREE.TorusGeometry(0.28, 0.006, 10, 48);
 
     const hitboxGeo = new THREE.PlaneGeometry(1.28, 1.72);
     const hitboxMat = new THREE.MeshBasicMaterial({
@@ -268,6 +225,7 @@ export class KitRing3D {
         color: 0xffffff,
         roughness: 0.96,
         metalness: 0.0,
+        envMapIntensity: 0,
         transparent: true,
         alphaTest: 0.08,
         side: THREE.FrontSide,
@@ -282,6 +240,7 @@ export class KitRing3D {
         color: 0x24201f,
         roughness: 0.96,
         metalness: 0.0,
+        envMapIntensity: 0,
         transparent: true,
         alphaTest: 0.06,
         side: THREE.BackSide,
@@ -290,18 +249,36 @@ export class KitRing3D {
       backMesh.position.set(0, -0.02, -0.022);
       garmentPivot.add(backMesh);
 
-      // Subtle brushed pedestal ring directly below the kit on the ring track
+      // Decorative double rings directly beneath each kit (no floor disc or bright glow)
+      const pedestalGroup = new THREE.Group();
+      pedestalGroup.position.y = -1.04;
+
       const pedestalMat = new THREE.MeshStandardMaterial({
-        color: 0x8f5b3a,
+        color: 0xb68a4a,
         emissive: new THREE.Color(kit.accentHex),
-        emissiveIntensity: 0.06,
-        roughness: 0.55,
-        metalness: 0.35,
+        emissiveIntensity: 0.08,
+        roughness: 0.52,
+        metalness: 0.42,
       });
-      const pedestalRing = new THREE.Mesh(pedGeo, pedestalMat);
-      pedestalRing.rotation.x = Math.PI / 2;
-      pedestalRing.position.y = -1.1;
-      root.add(pedestalRing);
+      const outerPedRing = new THREE.Mesh(outerPedGeo, pedestalMat);
+      outerPedRing.rotation.x = Math.PI / 2;
+      pedestalGroup.add(outerPedRing);
+
+      const pedestalInnerMat = new THREE.MeshStandardMaterial({
+        color: 0x7c5a32,
+        emissive: new THREE.Color(kit.accentHex),
+        emissiveIntensity: 0.04,
+        roughness: 0.6,
+        metalness: 0.3,
+        transparent: true,
+        opacity: 0.72,
+      });
+      const innerPedRing = new THREE.Mesh(innerPedGeo, pedestalInnerMat);
+      innerPedRing.rotation.x = Math.PI / 2;
+      innerPedRing.position.y = 0.025;
+      pedestalGroup.add(innerPedRing);
+
+      root.add(pedestalGroup);
 
       // Generous invisible raycast target for effortless click/tap selection
       const hitboxMesh = new THREE.Mesh(hitboxGeo, hitboxMat);
@@ -322,8 +299,9 @@ export class KitRing3D {
         garmentMat,
         backMesh,
         backMat,
-        pedestalRing,
+        pedestalGroup,
         pedestalMat,
+        pedestalInnerMat,
         hitboxMesh,
         aspectRatio: defaultAspect,
         baseHeight,
@@ -597,7 +575,7 @@ export class KitRing3D {
     this.camera.aspect = aspect;
     this.camera.fov = aspect < 0.85 ? 42 : aspect < 1.15 ? 37 : 34;
 
-    // Spacious studio framing showing all 10 kits arranged cleanly around the circular ring
+    // Spacious centered studio framing around the circular kit ring
     const camZ = aspect < 0.82 ? 8.15 : aspect < 1.15 ? 7.35 : 6.85;
     const camY = aspect < 0.82 ? 0.56 : 0.62;
     this.camera.position.set(0, camY, camZ);
@@ -677,18 +655,20 @@ export class KitRing3D {
       slot.garmentMat.opacity = slot.currentOpacity;
       slot.backMat.opacity = slot.currentOpacity * 0.92;
 
-      // Subtle pedestal ring accent without any glow
+      // Refined decorative pedestal rings strictly beneath each kit
       slot.pedestalMat.emissiveIntensity = isSelected
-        ? 0.45
+        ? 0.42
         : isHovered
           ? 0.22
+          : 0.03;
+      slot.pedestalInnerMat.emissiveIntensity = isSelected
+        ? 0.28
+        : isHovered
+          ? 0.14
           : 0.02;
-      slot.pedestalRing.scale.setScalar(isSelected ? 1.06 : 0.82);
+      slot.pedestalGroup.scale.setScalar(isSelected ? 1.08 : isHovered ? 0.94 : 0.82);
     }
 
-    // Subtle track rotation & ambient depth
-    this.floorTrackMesh.rotation.z = this.currentRingAngle * 0.5;
-    this.innerTrackMesh.rotation.z = -this.currentRingAngle * 0.35;
     if (!this.reducedMotion) {
       this.rimLight.position.x = -3.4 + Math.sin(this.elapsed * 0.6) * 0.35;
     }

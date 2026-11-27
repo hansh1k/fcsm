@@ -105,7 +105,9 @@ class SlaviaPortalApp {
       onOpenNews: (article) => this.modal.openNews(article),
       onPageChange: (page) => {
         this.cursor.setOverrideMode(null);
-        this.stage3D.setPageMode(page === 'home' ? 'home' : 'subpage');
+        const stageMode =
+          page === 'home' ? 'home' : page === 'store' ? 'store' : 'subpage';
+        this.stage3D.setPageMode(stageMode);
         if (page === 'admin') {
           this.adminPanel.render();
         }
@@ -125,6 +127,14 @@ class SlaviaPortalApp {
       },
     });
     this.pages.setReducedMotion(this.reducedMotion);
+    const initialPage = this.pages.getCurrentPage();
+    this.stage3D.setPageMode(
+      initialPage === 'home'
+        ? 'home'
+        : initialPage === 'store'
+          ? 'store'
+          : 'subpage'
+    );
 
     this.adminPanel = new AdminPanelController(this.contentStore);
 

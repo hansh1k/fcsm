@@ -49,7 +49,7 @@ export class Stage3D {
   private trophyFocus = 0;
   private trophiesSectionEl: HTMLElement | null = null;
   private reducedMotion = false;
-  private pageMode: 'home' | 'subpage' = 'home';
+  private pageMode: 'home' | 'subpage' | 'store' = 'home';
   private isSoftwareGl = false;
 
   private rafId: number | null = null;
@@ -291,8 +291,12 @@ export class Stage3D {
     this.trophies.setReducedMotion(reduced);
   }
 
-  public setPageMode(mode: 'home' | 'subpage'): void {
+  public setPageMode(mode: 'home' | 'subpage' | 'store'): void {
     this.pageMode = mode;
+    const showBgCrest = mode !== 'store';
+    this.clubLogo.root.visible = showBgCrest;
+    this.pointerGlintLight.visible = showBgCrest;
+
     if (mode !== 'home') {
       this.trophyPresence = 0;
       this.trophyFocus = 0;
@@ -531,20 +535,22 @@ export class Stage3D {
     this.camera.position.lerp(this.desiredCamPos, camDamp);
     this.camera.lookAt(0, 0.04 - trophyFocus * 0.14, -1.8);
 
-    // Update refined 3D club crest & pointer-tracked specular light
-    this.clubLogo.update(
-      dt,
-      this.elapsedTotal,
-      this.pointerX,
-      this.pointerY,
-      effectiveScroll,
-      aspect
-    );
-    this.pointerGlintLight.position.set(
-      this.clubLogo.root.position.x + this.pointerX * 1.4,
-      this.clubLogo.root.position.y - this.pointerY * 1.0 + 0.35,
-      this.clubLogo.root.position.z + 2.2
-    );
+    // Update refined 3D club crest & pointer-tracked specular light (hidden on Store page)
+    if (this.pageMode !== 'store') {
+      this.clubLogo.update(
+        dt,
+        this.elapsedTotal,
+        this.pointerX,
+        this.pointerY,
+        effectiveScroll,
+        aspect
+      );
+      this.pointerGlintLight.position.set(
+        this.clubLogo.root.position.x + this.pointerX * 1.4,
+        this.clubLogo.root.position.y - this.pointerY * 1.0 + 0.35,
+        this.clubLogo.root.position.z + 2.2
+      );
+    }
 
     this.spotlightBeamMat.uniforms.uTime.value = this.elapsedTotal;
     this.spotlightBeamMat.uniforms.uOpacity.value =
