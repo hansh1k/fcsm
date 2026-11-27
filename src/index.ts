@@ -675,8 +675,42 @@ class SlaviaPortalApp {
       homeSections.forEach((s) => this.navObserver?.observe(s));
     }
 
-    // Global keyboard controls (Escape closes mobile drawer; arrows navigate Squad carousel)
+    // Discreet 5-tap trigger on the footer club crest to open Admin Panel on mobile/preview
+    const footerCrest = document.querySelector<HTMLElement>('.footer-crest');
+    let crestTapCount = 0;
+    let crestTapResetTimer: number | null = null;
+    footerCrest?.addEventListener('click', () => {
+      crestTapCount += 1;
+      if (crestTapResetTimer !== null) {
+        window.clearTimeout(crestTapResetTimer);
+      }
+      if (crestTapCount >= 5) {
+        crestTapCount = 0;
+        closeDrawer();
+        this.pages.navigateTo('admin');
+        return;
+      }
+      crestTapResetTimer = window.setTimeout(() => {
+        crestTapCount = 0;
+        crestTapResetTimer = null;
+      }, 1800);
+    });
+
+    // Global keyboard controls (Ctrl+Shift+A opens Admin; Escape closes drawer; arrows navigate Squad)
     this.boundWindowKeyDown = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        (e.code === 'KeyA' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'ф')
+      ) {
+        const activeTag = (document.activeElement?.tagName || '').toLowerCase();
+        if (activeTag !== 'input' && activeTag !== 'textarea') {
+          e.preventDefault();
+          closeDrawer();
+          this.pages.navigateTo('admin');
+          return;
+        }
+      }
       if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) {
         e.preventDefault();
         closeDrawer();

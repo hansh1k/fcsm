@@ -13,6 +13,7 @@ import type {
 import type {KitType, StoreKitItem} from '../data/storeData.ts';
 import {
   BOOTSTRAPPED_ADMIN_EMAIL,
+  firebaseApp,
   signInWithGoogle,
   signOutUser,
 } from '../services/firebase.ts';
@@ -102,6 +103,7 @@ export class AdminPanelController {
 
   // Inline feedback toast & delete confirmation state
   private notice: {type: 'ok' | 'err' | 'info'; text: string} | null = null;
+  private unauthorizedDomainHost: string | null = null;
   private busyAction: string | null = null;
   private pendingDeleteKey: string | null = null;
 
@@ -167,6 +169,31 @@ export class AdminPanelController {
     }
 
     if (!this.store.currentUser) {
+      const projectId = firebaseApp.options.projectId || '';
+      const consoleAuthUrl = projectId
+        ? `https://console.firebase.google.com/project/${encodeURIComponent(projectId)}/authentication/settings`
+        : 'https://console.firebase.google.com/';
+      const domainBoxHtml = this.unauthorizedDomainHost
+        ? `
+          <div class="admin-uid-box">
+            <span class="admin-uid-label">Текущий домен браузера:</span>
+            <code class="mono-accent">${esc(this.unauthorizedDomainHost)}</code>
+            <button type="button" class="btn-ghost admin-btn-sm" data-copy-text="${esc(this.unauthorizedDomainHost)}">
+              Копировать домен
+            </button>
+            <a
+              href="${esc(consoleAuthUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary admin-btn-sm"
+              style="text-decoration:none;"
+            >
+              Открыть Firebase Auth ↗
+            </a>
+          </div>
+        `
+        : '';
+
       this.host.innerHTML = `
         <section class="section subpage-section admin-section">
           <div class="admin-auth-card">
@@ -177,6 +204,7 @@ export class AdminPanelController {
               турнирной таблицы из Google, 3D-магазином экипировки, заявками и партнёрами.
             </p>
             ${this.renderNoticeHtml()}
+            ${domainBoxHtml}
             <div class="admin-auth-actions">
               <button type="button" id="btn-admin-google-login" class="btn-primary sweep-host" data-cursor="hover">
                 <span>Войти через Google</span>
@@ -1894,7 +1922,19 @@ export class AdminPanelController {
     try {
       await signInWithGoogle();
       this.notice = null;
+      this.unauthorizedDomainHost = null;
     } catch (error) {
+      const code = (error as {code?: string})?.code ?? '';
+      const msg = error instanceof Error ? error.message : String(error);
+      if (
+        code === 'auth/unauthorized-domain' ||
+        msg.includes('auth/unauthorized-domain')
+      ) {
+        this.unauthorizedDomainHost =
+          window.location.hostname || window.location.origin || 'unknown';
+      } else {
+        this.unauthorizedDomainHost = null;
+      }
       this.setNotice('err', this.parseErrorMessage(error));
     }
   }
