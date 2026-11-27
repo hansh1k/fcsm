@@ -1,7 +1,14 @@
 import heritageTunnelImg from '../assets/images/club_heritage_tunnel_1795674872466.jpg';
 import stadiumYunostImg from '../assets/images/stadium_yunost_night_1795674870952.jpg';
 
-export type PageId = 'home' | 'news' | 'history' | 'partners' | 'store' | 'not-found';
+export type PageId =
+  | 'home'
+  | 'news'
+  | 'history'
+  | 'partners'
+  | 'store'
+  | 'admin'
+  | 'not-found';
 
 export type NewsCategory = 'team' | 'cup' | 'academy';
 
@@ -16,6 +23,7 @@ export interface NewsArticle {
   paragraphs: string[];
   featured?: boolean;
   keyFact?: {label: string; value: string};
+  imageSrc?: string;
 }
 
 export interface HistoryEraChapter {

@@ -189,9 +189,17 @@ export class ModalController {
         </div>`
       : '';
 
-    this.bodyEl.innerHTML = `
-      <div class="modal-eyebrow">${article.categoryLabel} · <span class="mono-accent">${article.date}</span></div>
-      <h2 id="modal-title" class="modal-title">${article.title}</h2>
+    const coverHtml = article.imageSrc
+      ? `
+      <div class="modal-news-cover modal-news-photo-wrap">
+        <img
+          src="${article.imageSrc}"
+          alt="${article.title.replace(/"/g, '&quot;')}"
+          class="modal-news-photo"
+          referrerpolicy="no-referrer"
+        />
+      </div>`
+      : `
       <div class="modal-news-cover photo-slot-frame" role="img" aria-label="Окно для фотографии материала">
         <div class="photo-slot-inner">
           <svg class="photo-slot-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -201,7 +209,12 @@ export class ModalController {
           </svg>
           <span class="photo-slot-label">Окно для фото</span>
         </div>
-      </div>
+      </div>`;
+
+    this.bodyEl.innerHTML = `
+      <div class="modal-eyebrow">${article.categoryLabel} · <span class="mono-accent">${article.date}</span></div>
+      <h2 id="modal-title" class="modal-title">${article.title}</h2>
+      ${coverHtml}
       <p class="modal-lead">${article.lead}</p>
       <div class="modal-news-body">${bodyParagraphs}</div>
       ${keyFactHtml ? `<div class="modal-stats-grid modal-news-meta-grid">${keyFactHtml}</div>` : ''}

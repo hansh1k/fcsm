@@ -21,6 +21,7 @@ export interface StoreKitItem {
   specs: Array<{label: string; value: string}>;
   sizes: string[];
   badge: string;
+  inStock?: boolean;
 }
 
 export const CLUB_SHOP_INFO = {

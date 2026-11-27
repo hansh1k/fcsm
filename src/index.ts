@@ -10,6 +10,9 @@ import {
 } from './data/clubData.ts';
 import type {PageId} from './data/pagesData.ts';
 import {Stage3D} from './scene/Stage3D.ts';
+import {signInWithGoogle} from './services/firebase.ts';
+import {SiteContentStore} from './services/siteContentStore.ts';
+import {AdminPanelController} from './ui/AdminPanelController.ts';
 import {
   AnimationRegistry,
   observeSectionMaskReveals,
@@ -28,6 +31,8 @@ class SlaviaPortalApp {
   private readonly webglContainer: HTMLElement;
   private readonly introAnimations = new AnimationRegistry();
 
+  private readonly contentStore: SiteContentStore;
+  private readonly adminPanel: AdminPanelController;
   private readonly stage3D: Stage3D;
   private readonly introSplash: IntroSplashController;
   private readonly matchCenter: MatchCenterController;
@@ -35,6 +40,7 @@ class SlaviaPortalApp {
   private readonly modal: ModalController;
   private readonly carousel: PlayerCarousel;
   private readonly cursor: CustomCursor;
+  private unsubscribeContentStore: (() => void) | null = null;
 
   private readonly reducedMotionQuery = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
@@ -55,6 +61,8 @@ class SlaviaPortalApp {
   constructor() {
     this.stageEl = document.getElementById('stage')!;
     this.webglContainer = document.getElementById('webgl-stage')!;
+
+    this.contentStore = new SiteContentStore();
 
     this.cursor = new CustomCursor();
     this.cursor.setReducedMotion(this.reducedMotion);
@@ -98,13 +106,32 @@ class SlaviaPortalApp {
       onPageChange: (page) => {
         this.cursor.setOverrideMode(null);
         this.stage3D.setPageMode(page === 'home' ? 'home' : 'subpage');
+        if (page === 'admin') {
+          this.adminPanel.render();
+        }
       },
       onBindMediaFrames: (root) => this.bindInteractiveMediaFrames(root),
+      onSubmitStoreOrder: async (payload) => {
+        try {
+          if (!this.contentStore.currentUser) {
+            await signInWithGoogle();
+          }
+          await this.contentStore.submitStoreOrder(payload);
+          return true;
+        } catch (err) {
+          console.warn('Cloud reservation skipped:', err);
+          return false;
+        }
+      },
     });
     this.pages.setReducedMotion(this.reducedMotion);
 
+    this.adminPanel = new AdminPanelController(this.contentStore);
+
+    this.bindContentStoreSubscriptions();
     this.hydrateHomeMediaAssets();
     this.renderSocialLinks();
+    this.applyClubContacts();
     this.renderTrophyDock();
     this.renderChronicle();
     this.bindNavigationAndControls();
@@ -112,6 +139,45 @@ class SlaviaPortalApp {
     this.bindReducedMotionListener();
 
     this.bootSequence();
+  }
+
+  private bindContentStoreSubscriptions(): void {
+    this.unsubscribeContentStore = this.contentStore.subscribe((domain) => {
+      if (domain === 'all' || domain === 'players') {
+        this.carousel.setPlayers(this.contentStore.players);
+      }
+      if (domain === 'all' || domain === 'news') {
+        this.pages.setNews(this.contentStore.news);
+      }
+      if (domain === 'all' || domain === 'matchCenter') {
+        this.matchCenter.setData({
+          nextMatch: this.contentStore.nextMatch,
+          standings: this.contentStore.standings,
+          standingsMeta: this.contentStore.standingsMeta,
+          fixtures: this.contentStore.fixtures,
+        });
+      }
+      if (domain === 'all' || domain === 'store') {
+        this.pages.setStoreData(
+          this.contentStore.storeKits,
+          this.contentStore.shopInfo
+        );
+      }
+      if (domain === 'all' || domain === 'partners') {
+        this.pages.setPartners(this.contentStore.partners);
+      }
+      if (domain === 'all' || domain === 'siteConfig') {
+        this.renderSocialLinks();
+        this.applyClubContacts();
+      }
+    });
+  }
+
+  private applyClubContacts(): void {
+    const footerSub = document.getElementById('footer-sub-copy');
+    if (footerSub && this.contentStore.clubContacts.footerSub) {
+      footerSub.textContent = this.contentStore.clubContacts.footerSub;
+    }
   }
 
   private hydrateHomeMediaAssets(): void {
@@ -138,9 +204,14 @@ class SlaviaPortalApp {
   }
 
   private renderSocialLinks(): void {
+    const socials =
+      this.contentStore.socials.length > 0
+        ? this.contentStore.socials
+        : CLUB_SOCIALS;
     const buildLinks = (withTooltip: boolean): string =>
-      CLUB_SOCIALS.map(
-        (item) => `
+      socials
+        .map(
+          (item) => `
         <a
           href="${item.url.replace(/&/g, '&amp;')}"
           target="_blank"
@@ -154,7 +225,8 @@ class SlaviaPortalApp {
           ${item.svg}
           ${withTooltip ? `<span class="social-tooltip" aria-hidden="true">${item.label}</span>` : ''}
         </a>`
-      ).join('');
+        )
+        .join('');
 
     const railEl = document.getElementById('social-rail');
     if (railEl) {
@@ -183,7 +255,11 @@ class SlaviaPortalApp {
       new Promise<void>((resolve) => window.setTimeout(resolve, 1200)),
     ]);
 
-    if (this.reducedMotion || this.pages.getCurrentPage() === 'not-found') {
+    if (
+      this.reducedMotion ||
+      this.pages.getCurrentPage() === 'not-found' ||
+      this.pages.getCurrentPage() === 'admin'
+    ) {
       this.introSplash.finish();
       const splashEl = document.getElementById('intro-splash');
       if (splashEl) splashEl.hidden = true;
@@ -667,12 +743,15 @@ class SlaviaPortalApp {
         this.boundReducedMotionChange
       );
     }
+    this.unsubscribeContentStore?.();
     this.sectionObserver?.disconnect();
     this.navObserver?.disconnect();
     this.introAnimations.commitAndCancelAll();
     this.introSplash.dispose();
     this.matchCenter.dispose();
     this.pages.dispose();
+    this.adminPanel.dispose();
+    this.contentStore.dispose();
     this.modal.dispose();
     this.stage3D.dispose();
     this.carousel.dispose();

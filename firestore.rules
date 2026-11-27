@@ -1,0 +1,447 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Master default-deny rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Identity & Authorization Helpers ───────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'feschaaa@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ── Generic Validation Helpers ─────────────────────────────────────
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function validStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validOptStr(field, maxLen) {
+      return !(field in incoming()) || (incoming()[field] is string && incoming()[field].size() <= maxLen);
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() >= 4 && val.size() <= 16 && val.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidHttpUrl(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https?://[^\\s]+$');
+    }
+
+    function isValidImageSource(val, maxLen) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= maxLen &&
+        (
+          val.matches('^https?://[^\\s]+$') ||
+          val.matches('^/[^\\s]+$') ||
+          val.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isValidOptionalImageSource(field, maxLen) {
+      return !(field in incoming()) ||
+        incoming()[field] == '' ||
+        isValidImageSource(incoming()[field], maxLen);
+    }
+
+    function hasValidUpdatedAt() {
+      return incoming().updatedAt == request.time;
+    }
+
+    // ── Entity Validators ──────────────────────────────────────────────
+    function isValidAdminUser(adminUid) {
+      return incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdBy', 'createdAt']) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdBy', 'createdAt']) &&
+        incoming().uid == adminUid &&
+        isValidId(incoming().uid) &&
+        validStr(incoming().email, 3, 160) &&
+        incoming().email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        validStr(incoming().displayName, 1, 120) &&
+        incoming().role == 'admin' &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+    }
+
+    function isValidPlayer(playerId) {
+      return incoming().keys().hasOnly([
+          'id', 'fullName', 'firstName', 'lastName', 'jerseyLabel',
+          'number', 'role', 'birthDate', 'accentHue', 'photoSrc',
+          'photoPosition', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'id', 'fullName', 'firstName', 'lastName', 'jerseyLabel',
+          'number', 'role', 'birthDate', 'accentHue', 'photoSrc',
+          'photoPosition', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().id == playerId &&
+        validStr(incoming().fullName, 2, 120) &&
+        validStr(incoming().firstName, 1, 60) &&
+        validStr(incoming().lastName, 1, 60) &&
+        validStr(incoming().jerseyLabel, 1, 60) &&
+        validStr(incoming().number, 1, 4) &&
+        validStr(incoming().role, 2, 60) &&
+        validStr(incoming().birthDate, 4, 24) &&
+        isValidHexColor(incoming().accentHue) &&
+        isValidImageSource(incoming().photoSrc, 450000) &&
+        validStr(incoming().photoPosition, 2, 32) &&
+        incoming().sortOrder is int &&
+        incoming().sortOrder >= 0 &&
+        incoming().sortOrder <= 999 &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidNewsArticle(articleId) {
+      return incoming().keys().hasOnly([
+          'id', 'date', 'isoDate', 'category', 'categoryLabel',
+          'title', 'lead', 'paragraphs', 'featured',
+          'keyFactLabel', 'keyFactValue', 'imageSrc', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'id', 'date', 'isoDate', 'category', 'categoryLabel',
+          'title', 'lead', 'paragraphs', 'featured', 'updatedAt'
+        ]) &&
+        incoming().id == articleId &&
+        validStr(incoming().date, 3, 40) &&
+        validStr(incoming().isoDate, 8, 32) &&
+        incoming().category in ['team', 'cup', 'academy'] &&
+        validStr(incoming().categoryLabel, 2, 60) &&
+        validStr(incoming().title, 4, 240) &&
+        validStr(incoming().lead, 4, 600) &&
+        incoming().paragraphs is list &&
+        incoming().paragraphs.size() >= 1 &&
+        incoming().paragraphs.size() <= 20 &&
+        incoming().featured is bool &&
+        validOptStr('keyFactLabel', 80) &&
+        validOptStr('keyFactValue', 140) &&
+        isValidOptionalImageSource('imageSrc', 450000) &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidNextMatch() {
+      return incoming().keys().hasOnly([
+          'tournament', 'round', 'kickoffIso', 'dateLabel', 'timeLabel',
+          'venue', 'venueAddress', 'homeTeam', 'homeCity', 'homeMeta',
+          'homeForm', 'awayTeam', 'awayShort', 'awayCity', 'awayMeta',
+          'awayForm', 'stadiumNote', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'tournament', 'round', 'kickoffIso', 'dateLabel', 'timeLabel',
+          'venue', 'venueAddress', 'homeTeam', 'homeCity', 'homeMeta',
+          'homeForm', 'awayTeam', 'awayShort', 'awayCity', 'awayMeta',
+          'awayForm', 'stadiumNote', 'updatedAt'
+        ]) &&
+        validStr(incoming().tournament, 2, 120) &&
+        validStr(incoming().round, 2, 120) &&
+        validStr(incoming().kickoffIso, 10, 40) &&
+        validStr(incoming().dateLabel, 3, 48) &&
+        validStr(incoming().timeLabel, 2, 24) &&
+        validStr(incoming().venue, 2, 140) &&
+        validStr(incoming().venueAddress, 2, 160) &&
+        validStr(incoming().homeTeam, 2, 80) &&
+        validStr(incoming().homeCity, 2, 60) &&
+        validStr(incoming().homeMeta, 0, 80) &&
+        incoming().homeForm is list &&
+        incoming().homeForm.size() <= 6 &&
+        validStr(incoming().awayTeam, 2, 80) &&
+        validStr(incoming().awayShort, 1, 6) &&
+        validStr(incoming().awayCity, 2, 60) &&
+        validStr(incoming().awayMeta, 0, 80) &&
+        incoming().awayForm is list &&
+        incoming().awayForm.size() <= 6 &&
+        validStr(incoming().stadiumNote, 0, 320) &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidStandingsTable() {
+      return incoming().keys().hasOnly([
+          'seasonLabel', 'roundLabel', 'autoSyncEnabled',
+          'lastSyncedIso', 'sourceNote', 'sources', 'rows', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'seasonLabel', 'roundLabel', 'autoSyncEnabled',
+          'lastSyncedIso', 'sourceNote', 'rows', 'updatedAt'
+        ]) &&
+        validStr(incoming().seasonLabel, 2, 80) &&
+        validStr(incoming().roundLabel, 2, 120) &&
+        incoming().autoSyncEnabled is bool &&
+        validStr(incoming().lastSyncedIso, 0, 48) &&
+        validStr(incoming().sourceNote, 0, 200) &&
+        (!('sources' in incoming()) || (incoming().sources is list && incoming().sources.size() <= 8)) &&
+        incoming().rows is list &&
+        incoming().rows.size() >= 1 &&
+        incoming().rows.size() <= 24 &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidMatchFixture(fixtureId) {
+      return incoming().keys().hasOnly([
+          'id', 'clubId', 'status', 'tournament', 'round',
+          'dateLabel', 'timeLabel', 'kickoffIso', 'homeTeam',
+          'awayTeam', 'isHome', 'venue', 'homeScore', 'awayScore',
+          'outcome', 'summary', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'id', 'clubId', 'status', 'tournament', 'round',
+          'dateLabel', 'timeLabel', 'homeTeam', 'awayTeam',
+          'isHome', 'venue', 'summary', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().id == fixtureId &&
+        isValidId(incoming().clubId) &&
+        incoming().clubId.size() <= 64 &&
+        incoming().status in ['upcoming', 'finished'] &&
+        validStr(incoming().tournament, 2, 100) &&
+        validStr(incoming().round, 1, 80) &&
+        validStr(incoming().dateLabel, 2, 48) &&
+        validStr(incoming().timeLabel, 1, 32) &&
+        validOptStr('kickoffIso', 40) &&
+        validStr(incoming().homeTeam, 2, 80) &&
+        validStr(incoming().awayTeam, 2, 80) &&
+        incoming().isHome is bool &&
+        validStr(incoming().venue, 2, 140) &&
+        (!('homeScore' in incoming()) || (incoming().homeScore is int && incoming().homeScore >= 0 && incoming().homeScore <= 99)) &&
+        (!('awayScore' in incoming()) || (incoming().awayScore is int && incoming().awayScore >= 0 && incoming().awayScore <= 99)) &&
+        (!('outcome' in incoming()) || incoming().outcome in ['win', 'draw', 'loss', '']) &&
+        validStr(incoming().summary, 0, 500) &&
+        incoming().sortOrder is int &&
+        incoming().sortOrder >= 0 &&
+        incoming().sortOrder <= 999 &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidStoreKit(kitId) {
+      return incoming().keys().hasOnly([
+          'id', 'indexLabel', 'sku', 'type', 'typeLabel',
+          'name', 'shortName', 'collection', 'priceByn', 'imageSrc',
+          'colorLabel', 'accentHex', 'secondaryHex', 'description',
+          'specs', 'sizes', 'badge', 'inStock', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'id', 'indexLabel', 'sku', 'type', 'typeLabel',
+          'name', 'shortName', 'collection', 'priceByn', 'imageSrc',
+          'colorLabel', 'accentHex', 'secondaryHex', 'description',
+          'specs', 'sizes', 'badge', 'inStock', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().id == kitId &&
+        validStr(incoming().indexLabel, 1, 6) &&
+        validStr(incoming().sku, 2, 40) &&
+        incoming().type in ['kit', 'jersey'] &&
+        validStr(incoming().typeLabel, 2, 80) &&
+        validStr(incoming().name, 2, 140) &&
+        validStr(incoming().shortName, 2, 60) &&
+        validStr(incoming().collection, 2, 120) &&
+        incoming().priceByn is number &&
+        incoming().priceByn >= 1 &&
+        incoming().priceByn <= 10000 &&
+        isValidImageSource(incoming().imageSrc, 450000) &&
+        validStr(incoming().colorLabel, 2, 60) &&
+        isValidHexColor(incoming().accentHex) &&
+        isValidHexColor(incoming().secondaryHex) &&
+        validStr(incoming().description, 4, 600) &&
+        incoming().specs is list &&
+        incoming().specs.size() <= 8 &&
+        incoming().sizes is list &&
+        incoming().sizes.size() >= 1 &&
+        incoming().sizes.size() <= 10 &&
+        validStr(incoming().badge, 0, 48) &&
+        incoming().inStock is bool &&
+        incoming().sortOrder is int &&
+        incoming().sortOrder >= 0 &&
+        incoming().sortOrder <= 999 &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidStoreOrderCreate() {
+      return incoming().keys().hasOnly([
+          'orderCode', 'userId', 'customerName', 'customerContact',
+          'pickupPoint', 'items', 'totalByn', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'orderCode', 'userId', 'customerName', 'customerContact',
+          'pickupPoint', 'items', 'totalByn', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        validStr(incoming().orderCode, 4, 24) &&
+        incoming().orderCode.matches('^SLV-[0-9A-Z]+$') &&
+        incoming().userId == request.auth.uid &&
+        isValidId(incoming().userId) &&
+        validStr(incoming().customerName, 1, 100) &&
+        validStr(incoming().customerContact, 3, 120) &&
+        incoming().pickupPoint in ['fanshop', 'stadium'] &&
+        incoming().items is list &&
+        incoming().items.size() >= 1 &&
+        incoming().items.size() <= 20 &&
+        incoming().totalByn is number &&
+        incoming().totalByn >= 1 &&
+        incoming().totalByn <= 50000 &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidStoreOrderAdminStatusUpdate() {
+      return incoming().diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        incoming().status in ['new', 'confirmed', 'completed', 'cancelled'] &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidStoreOrderOwnerCancel() {
+      return resource.data.userId == request.auth.uid &&
+        resource.data.status == 'new' &&
+        incoming().diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        incoming().status == 'cancelled' &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidPartner(partnerId) {
+      return incoming().keys().hasOnly([
+          'id', 'tier', 'tierLabel', 'name', 'shortMark', 'sector',
+          'city', 'description', 'contribution', 'websiteLabel',
+          'websiteUrl', 'accent', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll([
+          'id', 'tier', 'tierLabel', 'name', 'shortMark', 'sector',
+          'city', 'description', 'contribution', 'websiteLabel',
+          'websiteUrl', 'accent', 'sortOrder', 'updatedAt'
+        ]) &&
+        incoming().id == partnerId &&
+        incoming().tier in ['general', 'official', 'league'] &&
+        validStr(incoming().tierLabel, 2, 64) &&
+        validStr(incoming().name, 2, 140) &&
+        validStr(incoming().shortMark, 1, 24) &&
+        validStr(incoming().sector, 2, 140) &&
+        validStr(incoming().city, 2, 80) &&
+        validStr(incoming().description, 4, 600) &&
+        validStr(incoming().contribution, 4, 500) &&
+        validStr(incoming().websiteLabel, 2, 80) &&
+        isValidHttpUrl(incoming().websiteUrl, 240) &&
+        incoming().accent in ['gold', 'crimson', 'copper'] &&
+        incoming().sortOrder is int &&
+        incoming().sortOrder >= 0 &&
+        incoming().sortOrder <= 999 &&
+        hasValidUpdatedAt();
+    }
+
+    function isValidSiteConfig(configId) {
+      return configId in ['shopInfo', 'socials', 'clubContacts'] &&
+        incoming().keys().hasOnly([
+          'kind', 'address', 'schedule', 'matchdayPoint', 'brandPartner',
+          'stadiumName', 'stadiumAddress', 'capacity', 'footerSub',
+          'links', 'updatedAt'
+        ]) &&
+        incoming().keys().hasAll(['kind', 'updatedAt']) &&
+        incoming().kind == configId &&
+        validOptStr('address', 180) &&
+        validOptStr('schedule', 220) &&
+        validOptStr('matchdayPoint', 240) &&
+        validOptStr('brandPartner', 140) &&
+        validOptStr('stadiumName', 120) &&
+        validOptStr('stadiumAddress', 180) &&
+        validOptStr('capacity', 60) &&
+        validOptStr('footerSub', 180) &&
+        (!('links' in incoming()) || (incoming().links is list && incoming().links.size() <= 12)) &&
+        hasValidUpdatedAt();
+    }
+
+    // ── Collection Rules ───────────────────────────────────────────────
+
+    // Authorized Administrators (PII isolated)
+    match /admins/{adminUid} {
+      allow get: if isAdmin() || (isVerifiedUser() && request.auth.uid == adminUid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminUser(adminUid);
+      allow update: if false;
+      allow delete: if isAdmin() && adminUid != request.auth.uid;
+    }
+
+    // First-Team Squad Players (Public Read, Admin Write)
+    match /players/{playerId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(playerId) && isValidPlayer(playerId);
+      allow delete: if isAdmin();
+    }
+
+    // Club News Articles (Public Read, Admin Write)
+    match /news/{articleId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(articleId) && isValidNewsArticle(articleId);
+      allow delete: if isAdmin();
+    }
+
+    // Featured Match Center Singleton Documents (Public Read, Admin Write)
+    match /matchCenter/nextMatch {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidNextMatch();
+      allow delete: if isAdmin();
+    }
+
+    match /matchCenter/standings {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidStandingsTable();
+      allow delete: if isAdmin();
+    }
+
+    // Match Calendar Fixtures (Public Read, Admin Write)
+    match /fixtures/{fixtureId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(fixtureId) && isValidMatchFixture(fixtureId);
+      allow delete: if isAdmin();
+    }
+
+    // 3D Store Apparel Kits (Public Read, Admin Write)
+    match /storeKits/{kitId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(kitId) && isValidStoreKit(kitId);
+      allow delete: if isAdmin();
+    }
+
+    // Fan Store Reservations (PII Isolated: Owner + Admin)
+    match /storeOrders/{orderId} {
+      allow get: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidStoreOrderCreate();
+      allow update: if (isAdmin() && isValidStoreOrderAdminStatusUpdate()) ||
+                       (isVerifiedUser() && isValidStoreOrderOwnerCancel());
+      allow delete: if isAdmin();
+    }
+
+    // Official Club Partners (Public Read, Admin Write)
+    match /partners/{partnerId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(partnerId) && isValidPartner(partnerId);
+      allow delete: if isAdmin();
+    }
+
+    // Site Config Singletons (Public Read, Admin Write)
+    match /siteConfig/{configId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidSiteConfig(configId);
+      allow delete: if isAdmin();
+    }
+  }
+}

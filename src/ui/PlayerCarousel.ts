@@ -41,6 +41,7 @@ export class PlayerCarousel {
   private readonly btnOpenModalInline: HTMLButtonElement;
   private readonly btnOpenModalDossier: HTMLButtonElement;
 
+  private players: PlayerData[] = [...SQUAD_PLAYERS];
   private currentIndex = 0;
   private reducedMotion = false;
 
@@ -95,12 +96,23 @@ export class PlayerCarousel {
       'btn-player-details'
     ) as HTMLButtonElement;
 
-    this.totalCounterEl.textContent = String(SQUAD_PLAYERS.length).padStart(2, '0');
+    this.totalCounterEl.textContent = String(this.players.length).padStart(2, '0');
     this.buildDots();
     this.bindEvents();
     this.renderPlayer(0, 0, true);
     this.lastFrameMs = performance.now();
     this.tick(this.lastFrameMs);
+  }
+
+  public setPlayers(nextPlayers: PlayerData[]): void {
+    if (!nextPlayers.length) return;
+    this.players = [...nextPlayers];
+    if (this.currentIndex >= this.players.length) {
+      this.currentIndex = 0;
+    }
+    this.totalCounterEl.textContent = String(this.players.length).padStart(2, '0');
+    this.buildDots();
+    this.renderPlayer(this.currentIndex, 0, true);
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -115,24 +127,27 @@ export class PlayerCarousel {
   }
 
   public getCurrentPlayer(): PlayerData {
-    return SQUAD_PLAYERS[this.currentIndex];
+    return this.players[this.currentIndex] ?? this.players[0];
   }
 
   public next(): void {
-    this.goTo((this.currentIndex + 1) % SQUAD_PLAYERS.length, 1);
+    if (!this.players.length) return;
+    this.goTo((this.currentIndex + 1) % this.players.length, 1);
   }
 
   public prev(): void {
+    if (!this.players.length) return;
     this.goTo(
-      (this.currentIndex - 1 + SQUAD_PLAYERS.length) % SQUAD_PLAYERS.length,
+      (this.currentIndex - 1 + this.players.length) % this.players.length,
       -1
     );
   }
 
   public goTo(index: number, direction?: number): void {
+    if (!this.players.length) return;
     const normalized =
-      ((index % SQUAD_PLAYERS.length) + SQUAD_PLAYERS.length) %
-      SQUAD_PLAYERS.length;
+      ((index % this.players.length) + this.players.length) %
+      this.players.length;
     if (normalized === this.currentIndex && direction === undefined) return;
     const dir =
       direction ?? (normalized > this.currentIndex ? 1 : -1);
@@ -149,7 +164,7 @@ export class PlayerCarousel {
 
   private buildDots(): void {
     this.dotsContainerEl.innerHTML = '';
-    SQUAD_PLAYERS.forEach((player, idx) => {
+    this.players.forEach((player, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'carousel-dot';
@@ -309,13 +324,14 @@ export class PlayerCarousel {
   }
 
   private renderPlayer(index: number, dir: number, initial: boolean): void {
-    const player = SQUAD_PLAYERS[index];
+    const player = this.players[index] ?? this.players[0];
+    if (!player) return;
 
     this.animRegistry.commitAndCancelAll();
 
     // Update counters & progress
     this.currentCounterEl.textContent = String(index + 1).padStart(2, '0');
-    const progressPct = ((index + 1) / SQUAD_PLAYERS.length) * 100;
+    const progressPct = ((index + 1) / this.players.length) * 100;
     this.progressFillEl.style.width = `${progressPct}%`;
 
     // Update dot active state and keep active dot horizontally centered on mobile scroll strip

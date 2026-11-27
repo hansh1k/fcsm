@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized club administrator granted write access to portal content.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdBy", "createdAt"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "First-team football player displayed in the interactive squad carousel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "jerseyLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "number": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "birthDate": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "accentHue": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "photoSrc": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "photoPosition": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "firstName",
+        "lastName",
+        "jerseyLabel",
+        "number",
+        "role",
+        "birthDate",
+        "accentHue",
+        "photoSrc",
+        "photoPosition",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Club news story or match report published by the press office.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "isoDate": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "category": { "type": "string", "enum": ["team", "cup", "academy"] },
+        "categoryLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "lead": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "paragraphs": { "type": "array", "description": "Up to 20 body paragraphs" },
+        "featured": { "type": "boolean" },
+        "keyFactLabel": { "type": "string", "maxLength": 80 },
+        "keyFactValue": { "type": "string", "maxLength": 140 },
+        "imageSrc": { "type": "string", "maxLength": 450000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "date",
+        "isoDate",
+        "category",
+        "categoryLabel",
+        "title",
+        "lead",
+        "paragraphs",
+        "featured",
+        "updatedAt"
+      ]
+    },
+    "NextMatch": {
+      "title": "NextMatch",
+      "description": "Featured upcoming match preview and countdown metadata.",
+      "type": "object",
+      "properties": {
+        "tournament": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "round": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "kickoffIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "dateLabel": { "type": "string", "minLength": 3, "maxLength": 48 },
+        "timeLabel": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "venueAddress": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "homeTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "homeCity": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "homeMeta": { "type": "string", "maxLength": 80 },
+        "homeForm": { "type": "array", "description": "Last 5 form letters W/D/L" },
+        "awayTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "awayShort": { "type": "string", "minLength": 1, "maxLength": 6 },
+        "awayCity": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "awayMeta": { "type": "string", "maxLength": 80 },
+        "awayForm": { "type": "array", "description": "Last 5 form letters W/D/L" },
+        "stadiumNote": { "type": "string", "maxLength": 320 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tournament",
+        "round",
+        "kickoffIso",
+        "dateLabel",
+        "timeLabel",
+        "venue",
+        "venueAddress",
+        "homeTeam",
+        "homeCity",
+        "homeMeta",
+        "homeForm",
+        "awayTeam",
+        "awayShort",
+        "awayCity",
+        "awayMeta",
+        "awayForm",
+        "stadiumNote",
+        "updatedAt"
+      ]
+    },
+    "StandingsTable": {
+      "title": "StandingsTable",
+      "description": "Belarusian Premier League standings synced via Google Search or edited by admin.",
+      "type": "object",
+      "properties": {
+        "seasonLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "roundLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "autoSyncEnabled": { "type": "boolean" },
+        "lastSyncedIso": { "type": "string", "maxLength": 48 },
+        "sourceNote": { "type": "string", "maxLength": 200 },
+        "sources": { "type": "array", "description": "Up to 8 grounding source links" },
+        "rows": { "type": "array", "description": "Up to 24 team rows" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "seasonLabel",
+        "roundLabel",
+        "autoSyncEnabled",
+        "lastSyncedIso",
+        "sourceNote",
+        "rows",
+        "updatedAt"
+      ]
+    },
+    "MatchFixture": {
+      "title": "MatchFixture",
+      "description": "Scheduled or completed club fixture in the match calendar.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clubId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": { "type": "string", "enum": ["upcoming", "finished"] },
+        "tournament": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "round": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "timeLabel": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "kickoffIso": { "type": "string", "maxLength": 40 },
+        "homeTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "awayTeam": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "isHome": { "type": "boolean" },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "homeScore": { "type": "integer" },
+        "awayScore": { "type": "integer" },
+        "outcome": { "type": "string", "enum": ["win", "draw", "loss", ""] },
+        "summary": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "clubId",
+        "status",
+        "tournament",
+        "round",
+        "dateLabel",
+        "timeLabel",
+        "homeTeam",
+        "awayTeam",
+        "isHome",
+        "venue",
+        "summary",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "StoreKit": {
+      "title": "StoreKit",
+      "description": "Apparel item displayed inside the interactive 3D circular ring store.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "indexLabel": { "type": "string", "minLength": 1, "maxLength": 6 },
+        "sku": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["kit", "jersey"] },
+        "typeLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "collection": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "priceByn": { "type": "number" },
+        "imageSrc": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "colorLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "accentHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "secondaryHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "description": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "specs": { "type": "array", "description": "Up to 8 specification pairs" },
+        "sizes": { "type": "array", "description": "Up to 10 size labels" },
+        "badge": { "type": "string", "maxLength": 48 },
+        "inStock": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "indexLabel",
+        "sku",
+        "type",
+        "typeLabel",
+        "name",
+        "shortName",
+        "collection",
+        "priceByn",
+        "imageSrc",
+        "colorLabel",
+        "accentHex",
+        "secondaryHex",
+        "description",
+        "specs",
+        "sizes",
+        "badge",
+        "inStock",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Fan apparel reservation submitted from the store page (PII isolated to owner & admins).",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^SLV-[0-9A-Z]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "customerContact": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "pickupPoint": { "type": "string", "enum": ["fanshop", "stadium"] },
+        "items": { "type": "array", "description": "Up to 20 ordered kit lines" },
+        "totalByn": { "type": "number" },
+        "status": { "type": "string", "enum": ["new", "confirmed", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderCode",
+        "userId",
+        "customerName",
+        "customerContact",
+        "pickupPoint",
+        "items",
+        "totalByn",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "Official club sponsor or league ecosystem partner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tier": { "type": "string", "enum": ["general", "official", "league"] },
+        "tierLabel": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "shortMark": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "sector": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 4, "maxLength": 600 },
+        "contribution": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "websiteLabel": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "websiteUrl": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "accent": { "type": "string", "enum": ["gold", "crimson", "copper"] },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "tier",
+        "tierLabel",
+        "name",
+        "shortMark",
+        "sector",
+        "city",
+        "description",
+        "contribution",
+        "websiteLabel",
+        "websiteUrl",
+        "accent",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public club settings documents (shopInfo, socials, clubContacts).",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["shopInfo", "socials", "clubContacts"] },
+        "address": { "type": "string", "maxLength": 180 },
+        "schedule": { "type": "string", "maxLength": 220 },
+        "matchdayPoint": { "type": "string", "maxLength": 240 },
+        "brandPartner": { "type": "string", "maxLength": 140 },
+        "stadiumName": { "type": "string", "maxLength": 120 },
+        "stadiumAddress": { "type": "string", "maxLength": 180 },
+        "capacity": { "type": "string", "maxLength": 60 },
+        "footerSub": { "type": "string", "maxLength": 180 },
+        "links": { "type": "array", "description": "Up to 12 social links" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized club administrator accounts."
+    },
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "First-team roster players and portrait photos."
+    },
+    "/news/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "Club news articles and match reports."
+    },
+    "/matchCenter/nextMatch": {
+      "schema": { "$ref": "#/entities/NextMatch" },
+      "description": "Featured upcoming match countdown and matchup card."
+    },
+    "/matchCenter/standings": {
+      "schema": { "$ref": "#/entities/StandingsTable" },
+      "description": "Belarusian Premier League standings table with auto-sync metadata."
+    },
+    "/fixtures/{fixtureId}": {
+      "schema": { "$ref": "#/entities/MatchFixture" },
+      "description": "Club match calendar fixtures and completed scores."
+    },
+    "/storeKits/{kitId}": {
+      "schema": { "$ref": "#/entities/StoreKit" },
+      "description": "3D ring store apparel catalog items and pricing."
+    },
+    "/storeOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "Fan shop reservations with PII restricted to order owner and club admins."
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/Partner" },
+      "description": "Official club sponsors and partners."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Club shop hours, stadium details, and social media links."
+    }
+  }
+}

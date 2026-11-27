@@ -8,6 +8,7 @@ import {
   type NewsArticle,
   type NewsCategory,
   type PageId,
+  type PartnerProfile,
 } from '../data/pagesData.ts';
 import {
   CLUB_SHOP_INFO,
@@ -15,12 +16,21 @@ import {
   type StoreKitItem,
 } from '../data/storeData.ts';
 import {KitRing3D} from '../scene/KitRing3D.ts';
+import type {ShopInfoData, StoreOrderLine} from '../services/siteContentStore.ts';
 import {AnimationRegistry, EASINGS, triggerLightSweep} from './animations.ts';
 
 interface PagesControllerCallbacks {
   onOpenNews: (article: NewsArticle) => void;
   onPageChange: (page: PageId) => void;
   onBindMediaFrames: (root: HTMLElement) => void;
+  onSubmitStoreOrder?: (payload: {
+    orderCode: string;
+    customerName: string;
+    customerContact: string;
+    pickupPoint: 'fanshop' | 'stadium';
+    items: StoreOrderLine[];
+    totalByn: number;
+  }) => Promise<boolean>;
 }
 
 interface ResolvedRoute {
@@ -40,10 +50,11 @@ const PAGE_TITLES: Record<PageId, string> = {
   history: 'История клуба — ФК «Славия-Мозырь»',
   partners: 'Партнёры — ФК «Славия-Мозырь»',
   store: 'Магазин атрибутики — ФК «Славия-Мозырь»',
+  admin: 'Админ-панель — ФК «Славия-Мозырь»',
   'not-found': '404 — Страница не найдена · ФК «Славия-Мозырь»',
 };
 
-const SUBPAGE_IDS = new Set<PageId>(['news', 'history', 'partners', 'store']);
+const SUBPAGE_IDS = new Set<PageId>(['news', 'history', 'partners', 'store', 'admin']);
 const HOME_SECTION_ANCHORS = new Set([
   'hero',
   'trophies',
@@ -76,9 +87,16 @@ export class PagesController {
   private reducedMotion = false;
   private initialScrollTargetId: string | undefined;
 
+  // Live CMS data caches
+  private newsArticles: NewsArticle[] = [...CLUB_NEWS];
+  private partnerProfiles: PartnerProfile[] = [...CLUB_PARTNERS];
+  private storeKits: StoreKitItem[] = [...STORE_KITS];
+  private shopInfo: ShopInfoData = {...CLUB_SHOP_INFO};
+
   // News page state
   private newsCategory: 'all' | NewsCategory = 'all';
   private newsQuery = '';
+  private newsControlsBound = false;
 
   // History page state
   private activeEraId = 'all';
@@ -90,7 +108,11 @@ export class PagesController {
   private selectedKitSize = 'L';
   private storeBag: StoreBagEntry[] = [];
   private pickupPoint: 'fanshop' | 'stadium' = 'fanshop';
+  private customerName = '';
+  private customerContact = '';
   private orderConfirmedNote = '';
+  private orderSubmitting = false;
+  private storeControlsBound = false;
 
   private readonly boundRouteSync: () => void;
   private readonly boundStoreKeyDown: (e: KeyboardEvent) => void;
@@ -157,6 +179,36 @@ export class PagesController {
     this.reducedMotion = reduced;
     this.kitRing3D?.setReducedMotion(reduced);
     this.syncAutoRotateButton();
+  }
+
+  public setNews(articles: NewsArticle[]): void {
+    if (!articles.length) return;
+    this.newsArticles = [...articles];
+    this.renderNewsPageShell();
+  }
+
+  public setPartners(partners: PartnerProfile[]): void {
+    if (!partners.length) return;
+    this.partnerProfiles = [...partners];
+    this.renderPartnersPageShell();
+  }
+
+  public setStoreData(kits: StoreKitItem[], shopInfo: ShopInfoData): void {
+    if (kits.length > 0) {
+      this.storeKits = [...kits];
+      if (this.selectedKitIndex >= this.storeKits.length) {
+        this.selectedKitIndex = 0;
+      }
+    }
+    this.shopInfo = {...shopInfo};
+    this.kitRing3D?.dispose();
+    this.kitRing3D = null;
+    this.renderStorePageShell();
+    const activeRing = this.kitRing3D as KitRing3D | null;
+    if (this.currentPage === 'store' && activeRing) {
+      activeRing.setActive(true);
+      requestAnimationFrame(() => activeRing.handleResize());
+    }
   }
 
   public getCurrentPage(): PageId {
@@ -341,7 +393,13 @@ export class PagesController {
     const host = document.getElementById('page-news');
     if (!host) return;
 
-    const leadArticle = CLUB_NEWS.find((a) => a.featured) ?? CLUB_NEWS[0];
+    const leadArticle =
+      this.newsArticles.find((a) => a.featured) ?? this.newsArticles[0];
+    if (!leadArticle) return;
+
+    const leadMediaContent = leadArticle.imageSrc
+      ? `<img src="${leadArticle.imageSrc}" alt="${leadArticle.title.replace(/"/g, '&quot;')}" referrerpolicy="no-referrer" />`
+      : PHOTO_SLOT_MARKUP;
 
     host.innerHTML = `
       <section class="section subpage-section">
@@ -363,14 +421,14 @@ export class PagesController {
         <!-- Featured Editorial Lead Story -->
         <article class="news-featured-card sweep-host" id="news-featured-card">
           <div
-            class="chronicle-media-frame sweep-host news-featured-media photo-slot-frame"
+            class="chronicle-media-frame sweep-host news-featured-media${leadArticle.imageSrc ? '' : ' photo-slot-frame'}"
             data-cursor="hover"
             data-open-news="${leadArticle.id}"
             role="button"
             tabindex="0"
-            aria-label="Окно для фото: ${leadArticle.title}"
+            aria-label="Открыть материал: ${leadArticle.title.replace(/"/g, '&quot;')}"
           >
-            ${PHOTO_SLOT_MARKUP}
+            ${leadMediaContent}
             <span class="chronicle-media-glare" aria-hidden="true"></span>
             <span class="chronicle-media-sheen" aria-hidden="true"></span>
             <span class="chronicle-media-corners" aria-hidden="true"></span>
@@ -464,7 +522,7 @@ export class PagesController {
     if (!grid) return;
 
     const q = this.newsQuery.trim().toLowerCase();
-    const filtered = CLUB_NEWS.filter((article) => {
+    const filtered = this.newsArticles.filter((article) => {
       if (this.newsCategory !== 'all' && article.category !== this.newsCategory) {
         return false;
       }
@@ -505,8 +563,12 @@ export class PagesController {
       .map(
         (article) => `
         <article class="news-card sweep-host" data-open-news="${article.id}" data-cursor="hover" tabindex="0" role="button">
-          <div class="news-card-thumb photo-slot-frame">
-            ${PHOTO_SLOT_MARKUP}
+          <div class="news-card-thumb${article.imageSrc ? '' : ' photo-slot-frame'}">
+            ${
+              article.imageSrc
+                ? `<img src="${article.imageSrc}" alt="${article.title.replace(/"/g, '&quot;')}" referrerpolicy="no-referrer" loading="lazy" />`
+                : PHOTO_SLOT_MARKUP
+            }
           </div>
           <div class="news-card-content">
             <div class="news-meta-line">
@@ -538,31 +600,39 @@ export class PagesController {
   }
 
   private bindNewsPageControls(host: HTMLElement): void {
-    host.querySelectorAll<HTMLButtonElement>('[data-news-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cat = btn.dataset.newsCat as 'all' | NewsCategory | undefined;
-        if (!cat) return;
-        this.newsCategory = cat;
-        this.syncNewsCatButtons();
+    const searchInput = host.querySelector<HTMLInputElement>('#news-search-input');
+    if (searchInput) {
+      searchInput.value = this.newsQuery;
+      searchInput.addEventListener('input', () => {
+        this.newsQuery = searchInput.value;
         this.renderNewsGrid();
       });
-    });
+    }
+    this.syncNewsCatButtons();
 
-    const searchInput = host.querySelector<HTMLInputElement>('#news-search-input');
-    searchInput?.addEventListener('input', () => {
-      this.newsQuery = searchInput.value;
-      this.renderNewsGrid();
-    });
+    if (this.newsControlsBound) return;
+    this.newsControlsBound = true;
 
     const openArticleById = (id: string | undefined) => {
       if (!id) return;
-      const found = CLUB_NEWS.find((a) => a.id === id);
+      const found = this.newsArticles.find((a) => a.id === id);
       if (found) this.callbacks.onOpenNews(found);
     };
 
     host.addEventListener('click', (e) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
+
+      const catBtn = target.closest<HTMLButtonElement>('[data-news-cat]');
+      if (catBtn) {
+        const cat = catBtn.dataset.newsCat as 'all' | NewsCategory | undefined;
+        if (cat) {
+          this.newsCategory = cat;
+          this.syncNewsCatButtons();
+          this.renderNewsGrid();
+        }
+        return;
+      }
 
       if (target.closest('[data-jump-matchcenter]')) {
         this.navigateTo('home', {scrollTargetId: 'matchcenter'});
@@ -783,8 +853,13 @@ export class PagesController {
     const host = document.getElementById('page-partners');
     if (!host) return;
 
-    const generalPartner = CLUB_PARTNERS.find((p) => p.tier === 'general')!;
-    const otherPartners = CLUB_PARTNERS.filter((p) => p.tier !== 'general');
+    const generalPartner =
+      this.partnerProfiles.find((p) => p.tier === 'general') ??
+      this.partnerProfiles[0];
+    if (!generalPartner) return;
+    const otherPartners = this.partnerProfiles.filter(
+      (p) => p.id !== generalPartner.id
+    );
 
     const otherPartnersHtml = otherPartners
       .map(
@@ -898,16 +973,19 @@ export class PagesController {
     const host = document.getElementById('page-store');
     if (!host) return;
 
-    const totalFormatted = String(STORE_KITS.length).padStart(2, '0');
-    const thumbsHtml = STORE_KITS.map(
-      (kit, idx) => `
+    const activeKits = this.storeKits;
+    if (!activeKits.length) return;
+    const totalFormatted = String(activeKits.length).padStart(2, '0');
+    const thumbsHtml = activeKits
+      .map(
+        (kit, idx) => `
       <button
         type="button"
-        class="store-kit-thumb${idx === 0 ? ' is-active' : ''}"
+        class="store-kit-thumb${idx === this.selectedKitIndex ? ' is-active' : ''}"
         data-kit-index="${idx}"
         data-cursor="hover"
         role="tab"
-        aria-selected="${String(idx === 0)}"
+        aria-selected="${String(idx === this.selectedKitIndex)}"
         aria-label="${kit.name} — ${kit.priceFormatted}"
       >
         <span class="store-thumb-index mono-accent">${kit.indexLabel}</span>
@@ -922,7 +1000,8 @@ export class PagesController {
         <span class="store-thumb-name">${kit.shortName}</span>
         <span class="store-thumb-price mono-accent">${kit.priceFormatted}</span>
       </button>`
-    ).join('');
+      )
+      .join('');
 
     host.innerHTML = `
       <section class="section subpage-section store-section" aria-labelledby="store-heading">
@@ -1042,35 +1121,36 @@ export class PagesController {
           <article class="store-shop-card">
             <span class="store-shop-kicker mono-accent">01 · Фан-шоп в Мозыре</span>
             <h2 class="store-shop-title">Адрес клубного магазина</h2>
-            <p class="store-shop-value">${CLUB_SHOP_INFO.address}</p>
-            <p class="store-shop-note">${CLUB_SHOP_INFO.brandPartner}</p>
+            <p class="store-shop-value">${this.shopInfo.address}</p>
+            <p class="store-shop-note">${this.shopInfo.brandPartner}</p>
           </article>
 
           <article class="store-shop-card">
             <span class="store-shop-kicker mono-accent">02 · Режим работы</span>
             <h2 class="store-shop-title">График выдачи и примерки</h2>
-            <p class="store-shop-value">${CLUB_SHOP_INFO.schedule}</p>
+            <p class="store-shop-value">${this.shopInfo.schedule}</p>
             <p class="store-shop-note">Доступна примерка игровой экипировки и подбор размера на месте.</p>
           </article>
 
           <article class="store-shop-card">
             <span class="store-shop-kicker mono-accent">03 · Дни матчей</span>
             <h2 class="store-shop-title">Стадион «Юность»</h2>
-            <p class="store-shop-value">${CLUB_SHOP_INFO.matchdayPoint}</p>
+            <p class="store-shop-value">${this.shopInfo.matchdayPoint}</p>
             <p class="store-shop-note">Открыта за 1,5 часа до стартового свистка и во время перерыва.</p>
           </article>
         </div>
       </section>
     `;
 
-    // Initialize the side panel immediately for kit #0
-    this.updateStoreInfoPanel(STORE_KITS[0], false);
+    // Initialize the side panel immediately for current kit
+    const initialKit = activeKits[this.selectedKitIndex] ?? activeKits[0];
+    this.updateStoreInfoPanel(initialKit, false);
     this.renderStoreBag();
 
     // Mount the 3D circular ring inside #kit-ring-stage
     const stageEl = host.querySelector<HTMLElement>('#kit-ring-stage');
     if (stageEl) {
-      this.kitRing3D = new KitRing3D(stageEl, STORE_KITS, {
+      this.kitRing3D = new KitRing3D(stageEl, activeKits, {
         onSelect: (kit, index) => {
           this.handleKitSelected(kit, index, true);
         },
@@ -1104,7 +1184,7 @@ export class PagesController {
 
     const counter = document.getElementById('store-ring-counter');
     if (counter) {
-      counter.textContent = `${kit.indexLabel} / ${String(STORE_KITS.length).padStart(2, '0')}`;
+      counter.textContent = `${kit.indexLabel} / ${String(this.storeKits.length).padStart(2, '0')}`;
     }
 
     const thumbs = document.querySelectorAll<HTMLButtonElement>(
@@ -1175,7 +1255,7 @@ export class PagesController {
             <span class="store-price-value mono-accent">${kit.priceByn.toFixed(2)}</span>
             <span class="store-price-currency">BYN</span>
           </div>
-          <span class="store-stock-note">В наличии · фан-шоп Мозырь</span>
+          <span class="store-stock-note">${kit.inStock === false ? 'Под заказ · уточняйте в фан-шопе' : 'В наличии · фан-шоп Мозырь'}</span>
         </div>
 
         <p class="store-info-desc">${kit.description}</p>
@@ -1234,44 +1314,56 @@ export class PagesController {
   }
 
   private bindStoreControls(host: HTMLElement): void {
-    const prevBtn = host.querySelector<HTMLButtonElement>('#btn-kit-prev');
-    const nextBtn = host.querySelector<HTMLButtonElement>('#btn-kit-next');
-    const autoBtn = host.querySelector<HTMLButtonElement>('#btn-kit-autorotate');
+    if (this.storeControlsBound) return;
+    this.storeControlsBound = true;
 
-    prevBtn?.addEventListener('click', () => {
-      if (!this.kitRing3D) return;
-      this.kitRing3D.setAutoRotate(false);
-      this.syncAutoRotateButton();
-      this.kitRing3D.step(-1);
-    });
-
-    nextBtn?.addEventListener('click', () => {
-      if (!this.kitRing3D) return;
-      this.kitRing3D.setAutoRotate(false);
-      this.syncAutoRotateButton();
-      this.kitRing3D.step(1);
-    });
-
-    autoBtn?.addEventListener('click', () => {
-      if (!this.kitRing3D) return;
-      const nextState = !this.kitRing3D.isAutoRotateEnabled();
-      this.kitRing3D.setAutoRotate(nextState);
-      this.syncAutoRotateButton();
+    host.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement | null;
+      if (!target) return;
+      if (target.id === 'store-order-name') {
+        this.customerName = target.value;
+      } else if (target.id === 'store-order-contact') {
+        this.customerContact = target.value;
+      }
     });
 
     host.addEventListener('click', (e) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
+      if (target.closest('#btn-kit-prev')) {
+        if (!this.kitRing3D) return;
+        this.kitRing3D.setAutoRotate(false);
+        this.syncAutoRotateButton();
+        this.kitRing3D.step(-1);
+        return;
+      }
+
+      if (target.closest('#btn-kit-next')) {
+        if (!this.kitRing3D) return;
+        this.kitRing3D.setAutoRotate(false);
+        this.syncAutoRotateButton();
+        this.kitRing3D.step(1);
+        return;
+      }
+
+      if (target.closest('#btn-kit-autorotate')) {
+        if (!this.kitRing3D) return;
+        const nextState = !this.kitRing3D.isAutoRotateEnabled();
+        this.kitRing3D.setAutoRotate(nextState);
+        this.syncAutoRotateButton();
+        return;
+      }
+
       // Thumbnail click -> rotate 3D ring to selected kit
       const thumbBtn = target.closest<HTMLButtonElement>('[data-kit-index]');
       if (thumbBtn && this.kitRing3D) {
         const idx = Number(thumbBtn.dataset.kitIndex);
-        if (!Number.isNaN(idx)) {
+        if (!Number.isNaN(idx) && this.storeKits[idx]) {
           this.kitRing3D.setAutoRotate(false);
           this.syncAutoRotateButton();
           if (idx === this.selectedKitIndex) {
-            this.updateStoreInfoPanel(STORE_KITS[idx], true);
+            this.updateStoreInfoPanel(this.storeKits[idx], true);
           } else {
             this.kitRing3D.selectIndex(idx, true);
           }
@@ -1300,7 +1392,7 @@ export class PagesController {
 
       // Add selected kit to reservation bag
       if (target.closest('#btn-add-to-bag')) {
-        const currentKit = STORE_KITS[this.selectedKitIndex];
+        const currentKit = this.storeKits[this.selectedKitIndex];
         if (!currentKit) return;
         this.orderConfirmedNote = '';
         const existing = this.storeBag.find(
@@ -1340,7 +1432,8 @@ export class PagesController {
           } else if (action === 'remove') {
             this.storeBag.splice(idx, 1);
           }
-          this.updateStoreInfoPanel(STORE_KITS[this.selectedKitIndex], false);
+          const activeKit = this.storeKits[this.selectedKitIndex];
+          if (activeKit) this.updateStoreInfoPanel(activeKit, false);
           this.renderStoreBag();
         }
         return;
@@ -1358,16 +1451,10 @@ export class PagesController {
         return;
       }
 
-      // Confirm reservation in fan-shop
+      // Confirm reservation in fan-shop (also syncs to Firestore order queue for admins)
       if (target.closest('#btn-confirm-reserve')) {
-        const total = this.getStoreBagTotal();
-        const code = `SLV-${String(Math.floor(1000 + Math.random() * 9000))}`;
-        const locationLabel =
-          this.pickupPoint === 'fanshop'
-            ? CLUB_SHOP_INFO.address
-            : 'фирменная палатка на стадионе «Юность» в день матча';
-        this.orderConfirmedNote = `Предзаказ ${code} на сумму ${total.toFixed(2)} BYN сформирован. Пункт выдачи: ${locationLabel}. Примерка и оплата при получении.`;
-        this.renderStoreBag();
+        if (this.orderSubmitting) return;
+        void this.handleConfirmReservation();
         return;
       }
 
@@ -1375,10 +1462,61 @@ export class PagesController {
       if (target.closest('#btn-clear-bag')) {
         this.storeBag = [];
         this.orderConfirmedNote = '';
-        this.updateStoreInfoPanel(STORE_KITS[this.selectedKitIndex], false);
+        const activeKit = this.storeKits[this.selectedKitIndex];
+        if (activeKit) this.updateStoreInfoPanel(activeKit, false);
         this.renderStoreBag();
       }
     });
+  }
+
+  private async handleConfirmReservation(): Promise<void> {
+    const total = this.getStoreBagTotal();
+    const code = `SLV-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    const locationLabel =
+      this.pickupPoint === 'fanshop'
+        ? this.shopInfo.address
+        : 'фирменная палатка на стадионе «Юность» в день матча';
+
+    const items: StoreOrderLine[] = this.storeBag
+      .map((entry) => {
+        const kit = this.storeKits.find((k) => k.id === entry.kitId);
+        if (!kit) return null;
+        return {
+          kitId: kit.id,
+          name: kit.name,
+          size: entry.size,
+          qty: entry.qty,
+          priceByn: kit.priceByn,
+        };
+      })
+      .filter((x): x is StoreOrderLine => x !== null);
+
+    if (items.length === 0) return;
+
+    this.orderSubmitting = true;
+    this.renderStoreBag();
+
+    let savedInCloud = false;
+    if (this.callbacks.onSubmitStoreOrder && this.customerContact.trim().length >= 3) {
+      try {
+        savedInCloud = await this.callbacks.onSubmitStoreOrder({
+          orderCode: code,
+          customerName: this.customerName.trim() || 'Болельщик ФК «Славия-Мозырь»',
+          customerContact: this.customerContact.trim(),
+          pickupPoint: this.pickupPoint,
+          items,
+          totalByn: total,
+        });
+      } catch {
+        savedInCloud = false;
+      }
+    }
+
+    this.orderSubmitting = false;
+    this.orderConfirmedNote = savedInCloud
+      ? `Заявка ${code} на сумму ${total.toFixed(2)} BYN отправлена в систему клуба и видна администратору. Пункт выдачи: ${locationLabel}.`
+      : `Предзаказ ${code} на сумму ${total.toFixed(2)} BYN сформирован. Пункт выдачи: ${locationLabel}. Примерка и оплата при получении.`;
+    this.renderStoreBag();
   }
 
   private syncAutoRotateButton(): void {
@@ -1393,7 +1531,7 @@ export class PagesController {
 
   private getStoreBagTotal(): number {
     return this.storeBag.reduce((sum, entry) => {
-      const kit = STORE_KITS.find((k) => k.id === entry.kitId);
+      const kit = this.storeKits.find((k) => k.id === entry.kitId);
       return sum + (kit ? kit.priceByn * entry.qty : 0);
     }, 0);
   }
@@ -1414,7 +1552,7 @@ export class PagesController {
 
     const rowsHtml = this.storeBag
       .map((entry, idx) => {
-        const kit = STORE_KITS.find((k) => k.id === entry.kitId);
+        const kit = this.storeKits.find((k) => k.id === entry.kitId);
         if (!kit) return '';
         const subtotal = kit.priceByn * entry.qty;
         return `
@@ -1487,6 +1625,25 @@ export class PagesController {
         ${rowsHtml}
       </div>
 
+      <div class="store-bag-contact-row">
+        <input
+          type="text"
+          id="store-order-name"
+          class="admin-input"
+          placeholder="Ваше имя (для передачи заявки в фан-шоп)"
+          value="${this.customerName.replace(/"/g, '&quot;')}"
+          maxlength="100"
+        />
+        <input
+          type="text"
+          id="store-order-contact"
+          class="admin-input"
+          placeholder="Телефон или @telegram (для подтверждения резерва)"
+          value="${this.customerContact.replace(/"/g, '&quot;')}"
+          maxlength="120"
+        />
+      </div>
+
       <div class="store-bag-footer">
         <div class="mc-segmented" role="group" aria-label="Пункт выдачи">
           <button
@@ -1496,7 +1653,7 @@ export class PagesController {
             data-cursor="hover"
             aria-pressed="${String(this.pickupPoint === 'fanshop')}"
           >
-            Фан-шоп · ул. Интернациональная, 48
+            Фан-шоп · ${this.shopInfo.address}
           </button>
           <button
             type="button"
@@ -1515,8 +1672,9 @@ export class PagesController {
             id="btn-confirm-reserve"
             class="btn-primary sweep-host"
             data-cursor="hover"
+            ${this.orderSubmitting ? 'disabled' : ''}
           >
-            <span>Сформировать резерв</span>
+            <span>${this.orderSubmitting ? 'Отправка...' : 'Сформировать резерв'}</span>
           </button>
           <button
             type="button"

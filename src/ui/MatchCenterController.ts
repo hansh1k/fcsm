@@ -6,7 +6,9 @@ import {
   type FormLetter,
   type LeagueStandingRow,
   type MatchFixture,
+  type NextMatchPreview,
 } from '../data/matchCenterData.ts';
+import type {StandingsMeta} from '../services/siteContentStore.ts';
 import {triggerLightSweep} from './animations.ts';
 
 type CalendarFilter = 'all' | 'upcoming' | 'finished' | 'home' | 'away';
@@ -38,6 +40,18 @@ export class MatchCenterController {
   private countdownTimer: number | null = null;
   private reducedMotion = false;
 
+  private nextMatch: NextMatchPreview = {...NEXT_MATCH_PREVIEW};
+  private standings: LeagueStandingRow[] = [...BELARUS_LEAGUE_STANDINGS];
+  private standingsMeta: StandingsMeta = {
+    seasonLabel: 'Сезон 2026',
+    roundLabel: 'После 29 туров',
+    autoSyncEnabled: true,
+    lastSyncedIso: '',
+    sourceNote: 'Нажмите на клуб, чтобы отфильтровать матчи в календаре',
+    sources: [],
+  };
+  private fixtures: MatchFixture[] = [...SLAVIA_MATCH_CALENDAR];
+
   private activeFilter: CalendarFilter = 'all';
   private selectedOpponentId: string | null = null;
   private expandedMatchId: string | null = SLAVIA_MATCH_CALENDAR[0]?.id ?? null;
@@ -55,6 +69,30 @@ export class MatchCenterController {
     this.startCountdown();
   }
 
+  public setData(data: {
+    nextMatch: NextMatchPreview;
+    standings: LeagueStandingRow[];
+    standingsMeta: StandingsMeta;
+    fixtures: MatchFixture[];
+  }): void {
+    this.nextMatch = {...data.nextMatch};
+    this.standings = [...data.standings];
+    this.standingsMeta = {...data.standingsMeta};
+    this.fixtures = [...data.fixtures];
+
+    if (
+      this.expandedMatchId &&
+      !this.fixtures.some((f) => f.id === this.expandedMatchId)
+    ) {
+      this.expandedMatchId = this.fixtures[0]?.id ?? null;
+    }
+
+    this.renderAnnouncement();
+    this.startCountdown();
+    this.renderStandings();
+    this.renderCalendar();
+  }
+
   public setReducedMotion(reduced: boolean): void {
     this.reducedMotion = reduced;
   }
@@ -70,7 +108,7 @@ export class MatchCenterController {
 
   private renderAnnouncement(): void {
     if (!this.announceHost) return;
-    const m = NEXT_MATCH_PREVIEW;
+    const m = this.nextMatch;
 
     this.announceHost.innerHTML = `
       <div class="announce-top-meta">
@@ -167,7 +205,11 @@ export class MatchCenterController {
   }
 
   private startCountdown(): void {
-    const targetMs = new Date(NEXT_MATCH_PREVIEW.kickoffIso).getTime();
+    if (this.countdownTimer !== null) {
+      window.clearInterval(this.countdownTimer);
+      this.countdownTimer = null;
+    }
+    const targetMs = new Date(this.nextMatch.kickoffIso).getTime();
     const update = () => {
       const daysEl = document.getElementById('cd-days');
       const hoursEl = document.getElementById('cd-hours');
@@ -177,7 +219,7 @@ export class MatchCenterController {
       if (!daysEl || !hoursEl || !minsEl || !secsEl) return;
 
       const diff = targetMs - Date.now();
-      if (diff <= 0) {
+      if (!Number.isFinite(diff) || diff <= 0) {
         daysEl.textContent = '00';
         hoursEl.textContent = '00';
         minsEl.textContent = '00';
@@ -204,7 +246,34 @@ export class MatchCenterController {
 
   private renderStandings(): void {
     if (!this.standingsBody) return;
-    const rows: LeagueStandingRow[] = [...BELARUS_LEAGUE_STANDINGS].sort(
+
+    const subEl = document.getElementById('standings-sub-meta');
+    if (subEl) {
+      const syncedLabel = this.standingsMeta.lastSyncedIso
+        ? ` · Обновлено: ${new Date(this.standingsMeta.lastSyncedIso).toLocaleDateString('ru-RU')}`
+        : '';
+      subEl.textContent = `${this.standingsMeta.seasonLabel} · ${this.standingsMeta.roundLabel}${syncedLabel} · Нажмите на клуб для фильтра матчей`;
+    }
+
+    const sourcesEl = document.getElementById('standings-sources-bar');
+    if (sourcesEl) {
+      if (this.standingsMeta.sources && this.standingsMeta.sources.length > 0) {
+        sourcesEl.hidden = false;
+        const links = this.standingsMeta.sources
+          .slice(0, 3)
+          .map(
+            (s) =>
+              `<a href="${s.url}" target="_blank" rel="noopener noreferrer" class="standings-source-link">${s.title} ↗</a>`
+          )
+          .join('');
+        sourcesEl.innerHTML = `<span class="standings-source-label">Источники автообновления Google:</span>${links}`;
+      } else {
+        sourcesEl.hidden = true;
+        sourcesEl.innerHTML = '';
+      }
+    }
+
+    const rows: LeagueStandingRow[] = [...this.standings].sort(
       (a, b) => a.position - b.position
     );
 
@@ -214,7 +283,7 @@ export class MatchCenterController {
         const diffStr = diff > 0 ? `+${diff}` : String(diff);
         const hasMatchInCalendar =
           !row.isSlavia &&
-          SLAVIA_MATCH_CALENDAR.some((f) => f.clubId === row.clubId);
+          this.fixtures.some((f) => f.clubId === row.clubId);
         const isSelected = this.selectedOpponentId === row.clubId;
 
         const rowClasses = [
@@ -272,7 +341,7 @@ export class MatchCenterController {
   }
 
   private getFilteredFixtures(): MatchFixture[] {
-    return SLAVIA_MATCH_CALENDAR.filter((f) => {
+    return this.fixtures.filter((f) => {
       if (this.selectedOpponentId && f.clubId !== this.selectedOpponentId) {
         return false;
       }
@@ -290,7 +359,7 @@ export class MatchCenterController {
     // Sync opponent filter banner if a rival was clicked in the standings table
     if (this.calendarFilterNote) {
       if (this.selectedOpponentId) {
-        const rival = BELARUS_LEAGUE_STANDINGS.find(
+        const rival = this.standings.find(
           (r) => r.clubId === this.selectedOpponentId
         );
         this.calendarFilterNote.hidden = false;
@@ -407,23 +476,29 @@ export class MatchCenterController {
   }
 
   private bindControls(): void {
-    document.getElementById('btn-download-ics')?.addEventListener('click', () => {
-      this.downloadMatchIcs(
-        `${NEXT_MATCH_PREVIEW.homeTeam} — ${NEXT_MATCH_PREVIEW.awayTeam}`,
-        NEXT_MATCH_PREVIEW.kickoffIso,
-        NEXT_MATCH_PREVIEW.venue,
-        `${NEXT_MATCH_PREVIEW.tournament}, ${NEXT_MATCH_PREVIEW.round}. ${NEXT_MATCH_PREVIEW.stadiumNote}`
-      );
-      const btn = document.getElementById('btn-download-ics');
-      if (btn) triggerLightSweep(btn, this.reducedMotion);
-    });
+    this.announceHost?.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
 
-    document.getElementById('btn-jump-calendar')?.addEventListener('click', () => {
-      const calEl = document.getElementById('match-calendar-panel');
-      calEl?.scrollIntoView({
-        behavior: this.reducedMotion ? 'auto' : 'smooth',
-        block: 'nearest',
-      });
+      const icsBtn = target.closest<HTMLElement>('#btn-download-ics');
+      if (icsBtn) {
+        this.downloadMatchIcs(
+          `${this.nextMatch.homeTeam} — ${this.nextMatch.awayTeam}`,
+          this.nextMatch.kickoffIso,
+          this.nextMatch.venue,
+          `${this.nextMatch.tournament}, ${this.nextMatch.round}. ${this.nextMatch.stadiumNote}`
+        );
+        triggerLightSweep(icsBtn, this.reducedMotion);
+        return;
+      }
+
+      if (target.closest('#btn-jump-calendar')) {
+        const calEl = document.getElementById('match-calendar-panel');
+        calEl?.scrollIntoView({
+          behavior: this.reducedMotion ? 'auto' : 'smooth',
+          block: 'nearest',
+        });
+      }
     });
 
     // Clickable opponent rows in standings table -> cross-filter calendar
@@ -487,7 +562,7 @@ export class MatchCenterController {
       const icsBtn = target.closest<HTMLButtonElement>('[data-ics-match]');
       if (icsBtn) {
         const matchId = icsBtn.dataset.icsMatch;
-        const fixture = SLAVIA_MATCH_CALENDAR.find((f) => f.id === matchId);
+        const fixture = this.fixtures.find((f) => f.id === matchId);
         if (fixture?.kickoffIso) {
           this.downloadMatchIcs(
             `${fixture.homeTeam} — ${fixture.awayTeam}`,

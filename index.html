@@ -169,6 +169,30 @@
         </nav>
 
         <div class="topbar-actions">
+          <a
+            href="#/admin"
+            class="btn-replay btn-admin-entry"
+            data-page-link="admin"
+            data-cursor="hover"
+            aria-label="Открыть админ-панель клуба"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M10 3.2 15.8 5.6v4.6c0 3.5-2.4 6.2-5.8 7.3-3.4-1.1-5.8-3.8-5.8-7.3V5.6L10 3.2Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M7.8 10.1 9.4 11.7 12.6 8.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Админ</span>
+          </a>
           <button
             type="button"
             id="btn-replay-crest"
@@ -213,6 +237,7 @@
           <a href="#/store" data-page-link="store">Магазин атрибутики</a>
           <a href="#trophies" data-page-link="home" data-scroll-target="trophies">Витрина трофеев</a>
           <a href="#squad" data-page-link="home" data-scroll-target="squad">Состав команды</a>
+          <a href="#/admin" data-page-link="admin">Админ-панель</a>
         </nav>
         <div class="mobile-drawer-footer">
           <button
@@ -491,7 +516,7 @@
                   <h3 id="standings-title" class="mc-panel-title">
                     Турнирная таблица · Высшая лига
                   </h3>
-                  <p class="mc-panel-sub">
+                  <p id="standings-sub-meta" class="mc-panel-sub">
                     Сезон 2026 · После 29 туров · Нажмите на клуб, чтобы отфильтровать матчи в календаре
                   </p>
                 </div>
@@ -525,6 +550,7 @@
                 <span aria-hidden="true">·</span>
                 <span><strong class="legend-code is-rel">ВЛ</strong> 15–16-е — Вылет</span>
               </div>
+              <div id="standings-sources-bar" class="standings-sources-bar" hidden></div>
             </section>
 
             <!-- Right: FC Slavia-Mozyr Match Calendar -->
@@ -826,6 +852,7 @@
         <div id="page-history" class="page-view" data-page="history" hidden></div>
         <div id="page-partners" class="page-view" data-page="partners" hidden></div>
         <div id="page-store" class="page-view" data-page="store" hidden></div>
+        <div id="page-admin" class="page-view" data-page="admin" hidden></div>
         <div id="page-404" class="page-view" data-page="not-found" hidden></div>
 
         <!-- Quiet Internal Footer -->
@@ -839,7 +866,7 @@
             />
             <div class="footer-brand-copy">
               <span class="footer-club">ФК «Славия-Мозырь»</span>
-              <span class="footer-sub">Мозырь · Стадион «Юность» · Основан в 1987 году</span>
+              <span id="footer-sub-copy" class="footer-sub">Мозырь · Стадион «Юность» · Основан в 1987 году</span>
             </div>
           </div>
           <div class="footer-links">
@@ -860,6 +887,9 @@
             </button>
             <button type="button" data-page-link="store" data-cursor="hover">
               Магазин
+            </button>
+            <button type="button" data-page-link="admin" data-cursor="hover">
+              Админ-панель
             </button>
           </div>
           <div class="footer-socials-bar">
