@@ -417,25 +417,33 @@ export class ClubLogo3D {
     time: number,
     pointerX: number,
     pointerY: number,
-    scrollProgress: number
+    scrollProgress: number,
+    viewportAspect = 1.6
   ): void {
     const heroToTrophy = clamp01(scrollProgress / 0.35);
     const trophyToLower = clamp01((scrollProgress - 0.35) / 0.45);
+    const portraitBlend = 1 - THREE.MathUtils.smoothstep(viewportAspect, 0.5, 0.95);
 
     const floatY = this.reducedMotion ? 0 : Math.sin(time * 1.15) * 0.045;
+    const lateralShift = THREE.MathUtils.lerp(1.32, 0.24, portraitBlend);
     const desiredX =
-      THREE.MathUtils.lerp(0, 1.32, trophyToLower) +
-      (this.reducedMotion ? 0 : pointerX * 0.26);
+      THREE.MathUtils.lerp(0, lateralShift, trophyToLower) +
+      (this.reducedMotion ? 0 : pointerX * THREE.MathUtils.lerp(0.26, 0.08, portraitBlend));
     const desiredY =
-      THREE.MathUtils.lerp(0.16, 1.02, heroToTrophy) +
+      THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(0.16, 0.04, portraitBlend),
+        THREE.MathUtils.lerp(1.02, 0.84, portraitBlend),
+        heroToTrophy
+      ) +
       THREE.MathUtils.lerp(0, -0.34, trophyToLower) +
       floatY +
-      (this.reducedMotion ? 0 : pointerY * 0.13);
+      (this.reducedMotion ? 0 : pointerY * THREE.MathUtils.lerp(0.13, 0.05, portraitBlend));
     const desiredZ =
       THREE.MathUtils.lerp(-2.95, -4.65, heroToTrophy) -
       trophyToLower * 1.05;
+    const baseScale = THREE.MathUtils.lerp(0.58, 0.46, portraitBlend);
     const desiredScale =
-      THREE.MathUtils.lerp(0.58, 0.44, heroToTrophy) *
+      THREE.MathUtils.lerp(baseScale, baseScale * 0.76, heroToTrophy) *
       THREE.MathUtils.lerp(1, 0.86, trophyToLower);
 
     this.targetPos.set(desiredX, desiredY, desiredZ);

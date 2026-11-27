@@ -117,8 +117,11 @@ export class Stage3D {
       alpha: true,
       powerPreference: 'high-performance',
     });
+    const isMobileViewport = window.innerWidth < 820;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      this.isSoftwareGl
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2)
     );
     this.renderer.setSize(
       this.container.clientWidth || window.innerWidth,
@@ -185,6 +188,7 @@ export class Stage3D {
     this.scene.add(this.clubLogo.root);
 
     this.trophies = new TrophyShowcase3D();
+    this.trophies.setViewportAspect(aspect);
     this.scene.add(this.trophies.root);
 
     // Floating golden embers
@@ -262,6 +266,7 @@ export class Stage3D {
 
   private attachEvents(): void {
     window.addEventListener('resize', this.boundResize);
+    window.addEventListener('orientationchange', this.boundResize);
     window.addEventListener('pointermove', this.boundPointerMove, {passive: true});
     window.addEventListener('scroll', this.boundScroll, {passive: true});
     this.renderer.domElement.addEventListener(
@@ -359,6 +364,7 @@ export class Stage3D {
   }
 
   private onPointerMove(e: PointerEvent): void {
+    if (e.pointerType !== 'mouse') return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     this.pointerX = (e.clientX / w) * 2 - 1;
@@ -422,9 +428,17 @@ export class Stage3D {
   private onResize(): void {
     const w = this.container.clientWidth || window.innerWidth;
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    const isMobileViewport = w < 820;
+    this.renderer.setPixelRatio(
+      this.isSoftwareGl
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2)
+    );
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.trophies.setViewportAspect(aspect);
     this.updateScrollProgress();
   }
 
@@ -500,8 +514,10 @@ export class Stage3D {
     this.updateTrophyScrollMetrics();
 
     // Responsive camera framing for mobile vs desktop + scroll choreography
+    const aspect = this.camera.aspect;
+    const isPortrait = aspect < 0.92;
     const isNarrow = window.innerWidth < 820;
-    const baseZ = isNarrow ? 5.65 : 4.45;
+    const baseZ = isPortrait ? 5.15 : isNarrow ? 4.95 : 4.45;
     const effectiveScroll =
       this.pageMode === 'home' ? this.scrollProgress : 0.42;
     const trophyFocus = this.trophyFocus;
@@ -521,7 +537,8 @@ export class Stage3D {
       this.elapsedTotal,
       this.pointerX,
       this.pointerY,
-      effectiveScroll
+      effectiveScroll,
+      aspect
     );
     this.pointerGlintLight.position.set(
       this.clubLogo.root.position.x + this.pointerX * 1.4,
@@ -561,6 +578,7 @@ export class Stage3D {
     this.disposed = true;
     this.stopLoop();
     window.removeEventListener('resize', this.boundResize);
+    window.removeEventListener('orientationchange', this.boundResize);
     window.removeEventListener('pointermove', this.boundPointerMove);
     window.removeEventListener('scroll', this.boundScroll);
     this.renderer.domElement.removeEventListener(

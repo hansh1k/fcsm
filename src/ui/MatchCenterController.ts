@@ -259,9 +259,9 @@ export class MatchCenterController {
               </div>
             </td>
             <td class="col-num mono-accent">${row.played}</td>
-            <td class="col-num mono-accent">${row.won}</td>
-            <td class="col-num mono-accent">${row.drawn}</td>
-            <td class="col-num mono-accent">${row.lost}</td>
+            <td class="col-num col-wdl mono-accent">${row.won}</td>
+            <td class="col-num col-wdl mono-accent">${row.drawn}</td>
+            <td class="col-num col-wdl mono-accent">${row.lost}</td>
             <td class="col-goals mono-accent">${row.goalsFor}–${row.goalsAgainst}</td>
             <td class="col-gd mono-accent ${diff > 0 ? 'is-pos' : diff < 0 ? 'is-neg' : ''}">${diffStr}</td>
             <td class="col-pts mono-accent">${row.points}</td>
@@ -442,6 +442,14 @@ export class MatchCenterController {
       }
       this.renderStandings();
       this.renderCalendar();
+
+      if (this.selectedOpponentId && window.innerWidth <= 1180) {
+        const calEl = document.getElementById('match-calendar-panel');
+        calEl?.scrollIntoView({
+          behavior: this.reducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
     };
 
     this.standingsBody?.addEventListener('click', (e) =>

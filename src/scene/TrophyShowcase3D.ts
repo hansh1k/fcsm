@@ -44,6 +44,7 @@ export class TrophyShowcase3D {
   private reducedMotion = false;
   private visibilityFactor = 0;
   private presence = 1;
+  private viewportAspect = 1.6;
 
   constructor() {
     this.root.name = 'SlaviaTrophyShowcase3D';
@@ -339,6 +340,10 @@ export class TrophyShowcase3D {
     this.reducedMotion = reduced;
   }
 
+  public setViewportAspect(aspect: number): void {
+    this.viewportAspect = Math.max(0.35, aspect);
+  }
+
   public setHovered(trophyId: string | null): void {
     this.hoveredId = trophyId;
   }
@@ -394,15 +399,34 @@ export class TrophyShowcase3D {
       damp
     );
 
+    // On narrow portrait viewports, smoothly center the active trophy horizontally
+    // so outer trophies are never clipped off-screen and swipe/dock focus feels heroic.
+    const portraitBlend = 1 - THREE.MathUtils.smoothstep(this.viewportAspect, 0.52, 0.96);
+    const activeRig =
+      this.rigs.find((r) => r.data.id === (this.hoveredId ?? this.selectedId)) ??
+      this.rigs[0];
+    const targetX = activeRig ? -activeRig.slotGroup.position.x * portraitBlend * 0.92 : 0;
+
     const fadeSink = (1 - this.presence) * -0.95;
-    const targetY = THREE.MathUtils.lerp(-1.75, -0.32, trophyFocus) + fadeSink;
-    const targetZ = THREE.MathUtils.lerp(-3.65, -1.78, trophyFocus);
+    const targetY =
+      THREE.MathUtils.lerp(-1.75, portraitBlend > 0.2 ? -0.18 : -0.32, trophyFocus) +
+      fadeSink;
+    const targetZ = THREE.MathUtils.lerp(
+      -3.65,
+      portraitBlend > 0.2 ? -1.95 : -1.78,
+      trophyFocus
+    );
+    this.root.position.x = THREE.MathUtils.lerp(this.root.position.x, targetX, damp);
     this.root.position.y = THREE.MathUtils.lerp(this.root.position.y, targetY, damp);
     this.root.position.z = THREE.MathUtils.lerp(this.root.position.z, targetZ, damp);
-    this.root.scale.setScalar(THREE.MathUtils.lerp(0.88, 1.0, this.presence));
+
+    const responsiveScale = THREE.MathUtils.lerp(1.0, 0.86, portraitBlend);
+    this.root.scale.setScalar(
+      THREE.MathUtils.lerp(0.88, 1.0, this.presence) * responsiveScale
+    );
     this.root.rotation.y = THREE.MathUtils.lerp(
       this.root.rotation.y,
-      pointerX * 0.09,
+      pointerX * (0.09 * (1 - portraitBlend * 0.65)),
       damp
     );
 

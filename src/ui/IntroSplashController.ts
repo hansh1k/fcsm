@@ -285,6 +285,7 @@ export class IntroSplashController {
     this.skipBtn?.addEventListener('click', () => this.finish());
     window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('resize', this.boundResize);
+    window.addEventListener('orientationchange', this.boundResize);
   }
 
   private resizeCanvas(): void {
@@ -388,10 +389,20 @@ export class IntroSplashController {
     ctx.fillStyle = BG_COLOR;
     ctx.fillRect(0, 0, w, h);
 
-    // Center crest above the editorial typography block
+    // Center crest above the editorial typography block (responsive for mobile portrait & short landscape)
     const cx = w * 0.5;
-    const cy = h * 0.42;
-    const baseScale = Math.min(w * 0.145, h * 0.165, 118);
+    const isShortLandscape = h < 500 && w > h;
+    const isMobilePortrait = w < 640 && h >= w;
+    const cy = isShortLandscape
+      ? h * 0.36
+      : isMobilePortrait
+        ? h * 0.37
+        : h * 0.42;
+    const baseScale = isShortLandscape
+      ? Math.min(w * 0.12, h * 0.17, 72)
+      : isMobilePortrait
+        ? Math.min(w * 0.24, h * 0.145, 96)
+        : Math.min(w * 0.145, h * 0.165, 118);
 
     // 2. Subtle architectural stadium floodlight sweeps (matching club crimson & warm gold)
     const beamIntro = easeOutCubic(elapsedMs / 1100);
@@ -627,6 +638,7 @@ export class IntroSplashController {
     this.clearTimersAndLoop();
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('resize', this.boundResize);
+    window.removeEventListener('orientationchange', this.boundResize);
     document.body.classList.remove('intro-active');
   }
 }

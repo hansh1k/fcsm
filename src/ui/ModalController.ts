@@ -21,6 +21,14 @@ export class ModalController {
   private onStateChange?: (open: boolean) => void;
   private readonly boundKeyDown: (e: KeyboardEvent) => void;
 
+  // Mobile bottom-sheet swipe-down-to-close state
+  private sheetDragging = false;
+  private sheetStartY = 0;
+  private sheetDeltaY = 0;
+  private readonly boundTouchStart: (e: TouchEvent) => void;
+  private readonly boundTouchMove: (e: TouchEvent) => void;
+  private readonly boundTouchEnd: () => void;
+
   constructor(onStateChange?: (open: boolean) => void) {
     this.onStateChange = onStateChange;
     this.modalEl = document.getElementById('detail-modal')!;
@@ -38,6 +46,63 @@ export class ModalController {
       }
     };
     window.addEventListener('keydown', this.boundKeyDown);
+
+    this.boundTouchStart = (e: TouchEvent) => {
+      if (!this.isOpen || window.innerWidth > 640 || e.touches.length !== 1) {
+        return;
+      }
+      if (this.dialogEl.scrollTop > 0) return;
+      this.sheetDragging = true;
+      this.sheetStartY = e.touches[0].clientY;
+      this.sheetDeltaY = 0;
+    };
+
+    this.boundTouchMove = (e: TouchEvent) => {
+      if (!this.sheetDragging || e.touches.length !== 1) return;
+      if (this.dialogEl.scrollTop > 0) {
+        this.sheetDragging = false;
+        this.dialogEl.style.transform = '';
+        return;
+      }
+      const dy = e.touches[0].clientY - this.sheetStartY;
+      if (dy < -10) {
+        this.sheetDragging = false;
+        this.dialogEl.style.transform = '';
+        return;
+      }
+      if (dy > 0) {
+        this.sheetDeltaY = dy;
+        this.dialogEl.style.transition = 'none';
+        this.dialogEl.style.transform = `translateY(${Math.min(dy, 260)}px)`;
+      }
+    };
+
+    this.boundTouchEnd = () => {
+      if (!this.sheetDragging) return;
+      this.sheetDragging = false;
+      this.dialogEl.style.transition = '';
+      if (this.sheetDeltaY > 75) {
+        this.dialogEl.style.transform = '';
+        this.sheetDeltaY = 0;
+        this.close();
+      } else {
+        this.dialogEl.style.transform = '';
+        this.sheetDeltaY = 0;
+      }
+    };
+
+    this.dialogEl.addEventListener('touchstart', this.boundTouchStart, {
+      passive: true,
+    });
+    this.dialogEl.addEventListener('touchmove', this.boundTouchMove, {
+      passive: true,
+    });
+    this.dialogEl.addEventListener('touchend', this.boundTouchEnd, {
+      passive: true,
+    });
+    this.dialogEl.addEventListener('touchcancel', this.boundTouchEnd, {
+      passive: true,
+    });
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -148,23 +213,32 @@ export class ModalController {
     this.lastFocused = document.activeElement as HTMLElement | null;
     this.isOpen = true;
     this.modalEl.hidden = false;
+    this.dialogEl.style.transform = '';
+    this.dialogEl.scrollTop = 0;
     document.body.classList.add('modal-open');
     this.onStateChange?.(true);
+
+    const isMobileSheet = window.innerWidth <= 640;
 
     this.anims.commitAndCancelAll();
     this.anims.run(
       this.backdropEl,
       [{opacity: 0}, {opacity: 1}],
-      {duration: 280, easing: EASINGS.COUT},
+      {duration: 260, easing: EASINGS.COUT},
       this.reducedMotion
     );
     this.anims.run(
       this.dialogEl,
-      [
-        {opacity: 0, transform: 'translateY(26px) scale(0.96)'},
-        {opacity: 1, transform: 'translateY(0) scale(1)'},
-      ],
-      {duration: 420, easing: EASINGS.EASE_OUT},
+      isMobileSheet
+        ? [
+            {opacity: 0.6, transform: 'translateY(100%)'},
+            {opacity: 1, transform: 'translateY(0)'},
+          ]
+        : [
+            {opacity: 0, transform: 'translateY(26px) scale(0.96)'},
+            {opacity: 1, transform: 'translateY(0) scale(1)'},
+          ],
+      {duration: isMobileSheet ? 360 : 420, easing: EASINGS.EASE_OUT},
       this.reducedMotion
     );
 
@@ -181,9 +255,12 @@ export class ModalController {
 
     if (this.reducedMotion) {
       this.modalEl.hidden = true;
+      this.dialogEl.style.transform = '';
       this.lastFocused?.focus();
       return;
     }
+
+    const isMobileSheet = window.innerWidth <= 640;
 
     this.anims.commitAndCancelAll();
     this.anims.run(
@@ -193,27 +270,38 @@ export class ModalController {
     );
     const anim = this.anims.run(
       this.dialogEl,
-      [
-        {opacity: 1, transform: 'translateY(0) scale(1)'},
-        {opacity: 0, transform: 'translateY(18px) scale(0.97)'},
-      ],
-      {duration: 240, easing: EASINGS.CIN}
+      isMobileSheet
+        ? [
+            {opacity: 1, transform: 'translateY(0)'},
+            {opacity: 0.4, transform: 'translateY(100%)'},
+          ]
+        : [
+            {opacity: 1, transform: 'translateY(0) scale(1)'},
+            {opacity: 0, transform: 'translateY(18px) scale(0.97)'},
+          ],
+      {duration: isMobileSheet ? 250 : 240, easing: EASINGS.CIN}
     );
     if (anim) {
       anim.addEventListener('finish', () => {
         if (!this.isOpen) {
           this.modalEl.hidden = true;
+          this.dialogEl.style.transform = '';
           this.lastFocused?.focus();
         }
       });
     } else {
       this.modalEl.hidden = true;
+      this.dialogEl.style.transform = '';
       this.lastFocused?.focus();
     }
   }
 
   public dispose(): void {
     window.removeEventListener('keydown', this.boundKeyDown);
+    this.dialogEl.removeEventListener('touchstart', this.boundTouchStart);
+    this.dialogEl.removeEventListener('touchmove', this.boundTouchMove);
+    this.dialogEl.removeEventListener('touchend', this.boundTouchEnd);
+    this.dialogEl.removeEventListener('touchcancel', this.boundTouchEnd);
     this.anims.commitAndCancelAll();
   }
 }

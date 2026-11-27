@@ -59,7 +59,9 @@ export class PlayerCarousel {
   private targetTiltY = 0;
   private dragging = false;
   private dragStartX = 0;
+  private dragStartY = 0;
   private dragDeltaX = 0;
+  private dragAxisLock: 'none' | 'x' | 'y' = 'none';
 
   private rafId: number | null = null;
   private lastFrameMs = 0;
@@ -177,41 +179,72 @@ export class PlayerCarousel {
     });
     this.btnOpenModalDossier.addEventListener('click', openCurrent);
 
-    // Pause autoplay while hovering or focusing the carousel section
+    // Pause autoplay while hovering the carousel section on fine-pointer mouse devices
     const squadSection = document.getElementById('squad');
-    squadSection?.addEventListener('pointerenter', () => {
+    squadSection?.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
       this.autoplayPausedByInteraction = true;
     });
-    squadSection?.addEventListener('pointerleave', () => {
+    squadSection?.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
       this.autoplayPausedByInteraction = false;
     });
 
-    // Pointer 3D tilt + drag/swipe on player card viewport
+    // Pointer 3D tilt (mouse) + axis-locked horizontal drag/swipe (mouse & touch)
     this.viewportEl.addEventListener('pointerdown', (e) => {
       const target = e.target as HTMLElement;
       if (target.closest('button')) return;
       this.dragging = true;
       this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
       this.dragDeltaX = 0;
-      this.viewportEl.classList.add('is-dragging');
-      this.viewportEl.setPointerCapture(e.pointerId);
+      this.dragAxisLock = e.pointerType === 'mouse' ? 'x' : 'none';
+      if (e.pointerType === 'mouse') {
+        this.viewportEl.classList.add('is-dragging');
+        this.viewportEl.setPointerCapture(e.pointerId);
+      }
     });
 
     this.viewportEl.addEventListener('pointermove', (e) => {
-      const rect = this.viewportEl.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0 && !this.reducedMotion) {
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        this.targetTiltY = nx * 9.5;
-        this.targetTiltX = ny * -7.5;
+      if (e.pointerType === 'mouse' && !this.reducedMotion) {
+        const rect = this.viewportEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+          this.targetTiltY = nx * 9.5;
+          this.targetTiltX = ny * -7.5;
 
-        const px = ((e.clientX - rect.left) / rect.width) * 100;
-        const py = ((e.clientY - rect.top) / rect.height) * 100;
-        this.sheenEl.style.background = `radial-gradient(circle at ${px.toFixed(1)}% ${py.toFixed(1)}%, rgba(242,201,76,0.22), rgba(217,30,42,0.08) 38%, transparent 70%)`;
+          const px = ((e.clientX - rect.left) / rect.width) * 100;
+          const py = ((e.clientY - rect.top) / rect.height) * 100;
+          this.sheenEl.style.background = `radial-gradient(circle at ${px.toFixed(1)}% ${py.toFixed(1)}%, rgba(242,201,76,0.22), rgba(217,30,42,0.08) 38%, transparent 70%)`;
+        }
       }
 
-      if (this.dragging) {
-        this.dragDeltaX = e.clientX - this.dragStartX;
+      if (!this.dragging) return;
+
+      const dx = e.clientX - this.dragStartX;
+      const dy = e.clientY - this.dragStartY;
+
+      if (this.dragAxisLock === 'none') {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          this.dragAxisLock = 'x';
+          this.viewportEl.classList.add('is-dragging');
+          try {
+            this.viewportEl.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore pointer capture errors on synthetic touch events
+          }
+        } else {
+          this.dragAxisLock = 'y';
+          this.dragging = false;
+          this.dragDeltaX = 0;
+          return;
+        }
+      }
+
+      if (this.dragAxisLock === 'x') {
+        this.dragDeltaX = dx;
         if (!this.reducedMotion) {
           this.springX = this.dragDeltaX * 0.42;
         }
@@ -219,13 +252,18 @@ export class PlayerCarousel {
     });
 
     const endDrag = (e: PointerEvent) => {
-      if (!this.dragging) return;
+      if (!this.dragging) {
+        this.dragAxisLock = 'none';
+        return;
+      }
+      const wasHorizontal = this.dragAxisLock === 'x';
       this.dragging = false;
+      this.dragAxisLock = 'none';
       this.viewportEl.classList.remove('is-dragging');
       if (this.viewportEl.hasPointerCapture(e.pointerId)) {
         this.viewportEl.releasePointerCapture(e.pointerId);
       }
-      if (Math.abs(this.dragDeltaX) > 48) {
+      if (wasHorizontal && Math.abs(this.dragDeltaX) > 44) {
         if (this.dragDeltaX < 0) this.next();
         else this.prev();
       }
@@ -280,12 +318,24 @@ export class PlayerCarousel {
     const progressPct = ((index + 1) / SQUAD_PLAYERS.length) * 100;
     this.progressFillEl.style.width = `${progressPct}%`;
 
-    // Update dot active state
+    // Update dot active state and keep active dot horizontally centered on mobile scroll strip
     const dots = this.dotsContainerEl.querySelectorAll<HTMLButtonElement>('.carousel-dot');
     dots.forEach((dot, i) => {
       const isCurrent = i === index;
       dot.classList.toggle('is-active', isCurrent);
       dot.setAttribute('aria-selected', String(isCurrent));
+      if (
+        isCurrent &&
+        this.dotsContainerEl.scrollWidth > this.dotsContainerEl.clientWidth + 4
+      ) {
+        const targetLeft =
+          dot.offsetLeft -
+          (this.dotsContainerEl.clientWidth - dot.offsetWidth) / 2;
+        this.dotsContainerEl.scrollTo({
+          left: Math.max(0, targetLeft),
+          behavior: this.reducedMotion || initial ? 'auto' : 'smooth',
+        });
+      }
     });
 
     // Render bespoke editorial jersey & heraldic visual plate
@@ -311,12 +361,14 @@ export class PlayerCarousel {
         </div>
       `;
 
-      card.addEventListener('pointerenter', () =>
-        this.highlightDossierKey(block.key, false)
-      );
-      card.addEventListener('pointerleave', () =>
-        this.highlightDossierKey(null, false)
-      );
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        this.highlightDossierKey(block.key, false);
+      });
+      card.addEventListener('pointerleave', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        this.highlightDossierKey(null, false);
+      });
       card.addEventListener('focus', () =>
         this.highlightDossierKey(block.key, false)
       );

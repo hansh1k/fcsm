@@ -48,6 +48,7 @@ class SlaviaPortalApp {
 
   private boundDocClick: ((e: MouseEvent) => void) | null = null;
   private boundWindowKeyDown: ((e: KeyboardEvent) => void) | null = null;
+  private boundWindowResize: (() => void) | null = null;
   private boundReducedMotionChange: ((e: MediaQueryListEvent) => void) | null =
     null;
 
@@ -242,11 +243,13 @@ class SlaviaPortalApp {
         <span class="dock-name">${trophy.shortTitle}</span>
       `;
 
-      btn.addEventListener('pointerenter', () => {
+      btn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
         this.stage3D.hoverTrophyById(trophy.id);
         this.updateTrophyInspector(trophy, false);
       });
-      btn.addEventListener('pointerleave', () => {
+      btn.addEventListener('pointerleave', (e) => {
+        if (e.pointerType !== 'mouse') return;
         this.stage3D.hoverTrophyById(null);
         this.updateTrophyInspector(this.activeTrophy, false);
       });
@@ -293,18 +296,77 @@ class SlaviaPortalApp {
   private bindTrophyStageInteraction(): void {
     const hitZone = document.getElementById('trophy-hit-zone');
     const detailsBtn = document.getElementById('btn-trophy-details');
+    const prevBtn = document.getElementById('btn-trophy-prev');
+    const nextBtn = document.getElementById('btn-trophy-next');
+
+    const stepTrophy = (delta: number) => {
+      const idx = CLUB_TROPHIES.findIndex((t) => t.id === this.activeTrophy.id);
+      const nextIdx =
+        (idx + delta + CLUB_TROPHIES.length) % CLUB_TROPHIES.length;
+      const nextTrophy = CLUB_TROPHIES[nextIdx];
+      if (!nextTrophy) return;
+      this.activeTrophy = nextTrophy;
+      this.stage3D.selectTrophyById(nextTrophy.id);
+      this.updateTrophyInspector(nextTrophy, true);
+    };
+
+    prevBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepTrophy(-1);
+    });
+    nextBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepTrophy(1);
+    });
+
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeActive = false;
+    let suppressNextClick = false;
+
+    hitZone?.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.trophy-mobile-controls')) return;
+      swipeActive = true;
+      swipeStartX = e.clientX;
+      swipeStartY = e.clientY;
+    });
+
+    hitZone?.addEventListener('pointerup', (e) => {
+      if (!swipeActive) return;
+      swipeActive = false;
+      const dx = e.clientX - swipeStartX;
+      const dy = e.clientY - swipeStartY;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        stepTrophy(dx < 0 ? 1 : -1);
+        suppressNextClick = true;
+        window.setTimeout(() => {
+          suppressNextClick = false;
+        }, 320);
+      }
+    });
+
+    hitZone?.addEventListener('pointercancel', () => {
+      swipeActive = false;
+    });
 
     hitZone?.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
       this.stage3D.handleTrophyStagePointerMove(e.clientX, e.clientY);
     });
 
-    hitZone?.addEventListener('pointerleave', () => {
+    hitZone?.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
       this.stage3D.hoverTrophyById(null);
       this.cursor.setOverrideMode(null);
       this.updateTrophyInspector(this.activeTrophy, false);
     });
 
     hitZone?.addEventListener('click', (e) => {
+      if (suppressNextClick) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.trophy-mobile-controls')) return;
       const hit = this.stage3D.handleTrophyStageClick(e.clientX, e.clientY);
       if (!hit) {
         this.modal.openTrophy(this.activeTrophy);
@@ -379,14 +441,14 @@ class SlaviaPortalApp {
       if (frame.dataset.tiltBound === '1') return;
       frame.dataset.tiltBound = '1';
 
-      frame.addEventListener('pointerenter', () => {
-        if (this.reducedMotion) return;
+      frame.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || this.reducedMotion) return;
         frame.classList.add('is-interacting');
         triggerLightSweep(frame, false);
       });
 
       frame.addEventListener('pointermove', (e) => {
-        if (this.reducedMotion) return;
+        if (e.pointerType !== 'mouse' || this.reducedMotion) return;
         const rect = frame.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
@@ -420,20 +482,36 @@ class SlaviaPortalApp {
       'btn-mobile-menu'
     ) as HTMLButtonElement | null;
     const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileDrawerBackdrop = document.getElementById(
+      'mobile-drawer-backdrop'
+    );
 
-    const closeDrawer = () => {
-      if (mobileMenuBtn && mobileDrawer) {
-        mobileMenuBtn.setAttribute('aria-expanded', 'false');
-        mobileDrawer.hidden = true;
+    const setDrawerOpen = (open: boolean) => {
+      if (!mobileMenuBtn || !mobileDrawer) return;
+      mobileMenuBtn.setAttribute('aria-expanded', String(open));
+      mobileDrawer.hidden = !open;
+      if (mobileDrawerBackdrop) {
+        mobileDrawerBackdrop.hidden = !open;
       }
+      document.body.classList.toggle('drawer-open', open);
     };
+
+    const closeDrawer = () => setDrawerOpen(false);
 
     mobileMenuBtn?.addEventListener('click', () => {
       if (!mobileDrawer) return;
       const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
-      mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
-      mobileDrawer.hidden = expanded;
+      setDrawerOpen(!expanded);
     });
+
+    mobileDrawerBackdrop?.addEventListener('click', closeDrawer);
+
+    this.boundWindowResize = () => {
+      if (window.innerWidth > 760) {
+        closeDrawer();
+      }
+    };
+    window.addEventListener('resize', this.boundWindowResize);
 
     // Multi-page & internal anchor navigation (delegated so dynamic links also work)
     this.boundDocClick = (e: MouseEvent) => {
@@ -460,7 +538,7 @@ class SlaviaPortalApp {
     };
     document.addEventListener('click', this.boundDocClick);
 
-    // Replay Intro Splash triggers (topbar & hero)
+    // Replay Intro Splash triggers (topbar, hero & mobile drawer)
     const triggerIntroReplay = () => {
       closeDrawer();
       window.scrollTo({
@@ -485,6 +563,9 @@ class SlaviaPortalApp {
       ?.addEventListener('click', triggerIntroReplay);
     document
       .getElementById('btn-hero-replay')
+      ?.addEventListener('click', triggerIntroReplay);
+    document
+      .getElementById('btn-drawer-replay')
       ?.addEventListener('click', triggerIntroReplay);
 
     // Highlight active section on Home page while scrolling
@@ -518,8 +599,13 @@ class SlaviaPortalApp {
       homeSections.forEach((s) => this.navObserver?.observe(s));
     }
 
-    // Global ArrowLeft/ArrowRight navigation for player carousel when Squad section is visible
+    // Global keyboard controls (Escape closes mobile drawer; arrows navigate Squad carousel)
     this.boundWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) {
+        e.preventDefault();
+        closeDrawer();
+        return;
+      }
       if (
         this.pages.getCurrentPage() !== 'home' ||
         this.introSplash.isActive() ||
@@ -571,6 +657,9 @@ class SlaviaPortalApp {
     }
     if (this.boundWindowKeyDown) {
       window.removeEventListener('keydown', this.boundWindowKeyDown);
+    }
+    if (this.boundWindowResize) {
+      window.removeEventListener('resize', this.boundWindowResize);
     }
     if (this.boundReducedMotionChange) {
       this.reducedMotionQuery.removeEventListener(

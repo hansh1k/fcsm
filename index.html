@@ -2,7 +2,8 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0b0b" />
     <title>ФК «Славия-Мозырь» — Интерактивный портал</title>
     <meta
       name="description"
@@ -191,8 +192,9 @@
         </div>
       </header>
 
-      <!-- Mobile Navigation Drawer -->
-      <div id="mobile-drawer" class="mobile-drawer" hidden>
+      <!-- Mobile Navigation Drawer Backdrop & Panel -->
+      <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop" hidden></div>
+      <div id="mobile-drawer" class="mobile-drawer" role="dialog" aria-modal="true" aria-label="Меню навигации" hidden>
         <nav aria-label="Мобильная навигация">
           <a href="#/" data-page-link="home">Главная</a>
           <a href="#matchcenter" data-page-link="home" data-scroll-target="matchcenter">Матч-центр и таблица</a>
@@ -202,11 +204,20 @@
           <a href="#trophies" data-page-link="home" data-scroll-target="trophies">Витрина трофеев</a>
           <a href="#squad" data-page-link="home" data-scroll-target="squad">Состав команды</a>
         </nav>
-        <div
-          id="mobile-socials"
-          class="social-links-row mobile-socials"
-          aria-label="Социальные сети ФК Славия-Мозырь"
-        ></div>
+        <div class="mobile-drawer-footer">
+          <button
+            type="button"
+            id="btn-drawer-replay"
+            class="btn-ghost mobile-drawer-replay"
+          >
+            Повторить заставку клуба
+          </button>
+          <div
+            id="mobile-socials"
+            class="social-links-row mobile-socials"
+            aria-label="Социальные сети ФК Славия-Мозырь"
+          ></div>
+        </div>
       </div>
 
       <!-- Subtle Vertical Club Glyphs Column (referencing code1.txt rhythm) -->
@@ -356,8 +367,44 @@
               id="trophy-hit-zone"
               class="trophy-hit-zone"
               data-cursor="inspect"
-              aria-label="Интерактивная 3D-витрина трофеев. Наведите или нажмите на кубок."
-            ></div>
+              aria-label="Интерактивная 3D-витрина трофеев. Наведите, смахните или нажмите на кубок."
+            >
+              <div class="trophy-mobile-controls">
+                <button
+                  type="button"
+                  id="btn-trophy-prev"
+                  class="btn-circle trophy-nav-btn"
+                  aria-label="Предыдущий трофей"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path
+                      d="M12.5 5 7.5 10l5 5"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <span class="trophy-swipe-hint mono-accent">Свайп ← / →</span>
+                <button
+                  type="button"
+                  id="btn-trophy-next"
+                  class="btn-circle trophy-nav-btn"
+                  aria-label="Следующий трофей"
+                >
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path
+                      d="M7.5 5 12.5 10l-5 5"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
 
             <aside
               id="trophy-inspector"
@@ -447,9 +494,9 @@
                       <th scope="col" class="col-pos">#</th>
                       <th scope="col" class="col-team">Команда</th>
                       <th scope="col" class="col-num" title="Игры">И</th>
-                      <th scope="col" class="col-num" title="Победы">В</th>
-                      <th scope="col" class="col-num" title="Ничьи">Н</th>
-                      <th scope="col" class="col-num" title="Поражения">П</th>
+                      <th scope="col" class="col-num col-wdl" title="Победы">В</th>
+                      <th scope="col" class="col-num col-wdl" title="Ничьи">Н</th>
+                      <th scope="col" class="col-num col-wdl" title="Поражения">П</th>
                       <th scope="col" class="col-goals" title="Забитые и пропущенные мячи">Мячи</th>
                       <th scope="col" class="col-gd" title="Разница мячей">РМ</th>
                       <th scope="col" class="col-pts" title="Очки">О</th>
@@ -823,6 +870,7 @@
       >
         <div class="modal-backdrop" id="modal-backdrop"></div>
         <div class="modal-dialog" id="modal-dialog" tabindex="-1">
+          <div class="modal-sheet-handle" aria-hidden="true"><span></span></div>
           <button
             type="button"
             id="modal-close"
