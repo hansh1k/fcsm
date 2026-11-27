@@ -11,7 +11,6 @@ import {
 } from '../data/pagesData.ts';
 import {
   CLUB_SHOP_INFO,
-  OFFICIAL_STORE_URL,
   STORE_KITS,
   type StoreKitItem,
 } from '../data/storeData.ts';
@@ -930,15 +929,6 @@ export class PagesController {
         <header class="subpage-hero store-hero">
           <div class="subpage-kicker-row">
             <span class="section-index">Официальный фан-шоп · Экипировка Joma</span>
-            <a
-              href="${OFFICIAL_STORE_URL}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="store-official-link"
-              data-cursor="hover"
-            >
-              fcslavia.by/ru/store/36 ↗
-            </a>
           </div>
           <h1 id="store-heading" class="subpage-title mask-box">
             <span class="mask-inner">Магазин атрибутики ФК «Славия-Мозырь»</span>
@@ -1047,7 +1037,7 @@ export class PagesController {
           hidden
         ></section>
 
-        <!-- Official Club Fan-Shop Info Cards (fcslavia.by/ru/store/36) -->
+        <!-- Official Club Fan-Shop Info Cards -->
         <div class="store-shop-grid" aria-label="Информация о клубном фан-шопе">
           <article class="store-shop-card">
             <span class="store-shop-kicker mono-accent">01 · Фан-шоп в Мозыре</span>
@@ -1067,15 +1057,7 @@ export class PagesController {
             <span class="store-shop-kicker mono-accent">03 · Дни матчей</span>
             <h2 class="store-shop-title">Стадион «Юность»</h2>
             <p class="store-shop-value">${CLUB_SHOP_INFO.matchdayPoint}</p>
-            <a
-              href="${OFFICIAL_STORE_URL}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="partner-ext-link store-shop-link"
-              data-cursor="hover"
-            >
-              Открыть каталог на fcslavia.by ↗
-            </a>
+            <p class="store-shop-note">Открыта за 1,5 часа до стартового свистка и во время перерыва.</p>
           </article>
         </div>
       </section>
@@ -1229,16 +1211,6 @@ export class PagesController {
               />
             </svg>
           </button>
-
-          <a
-            href="${kit.storeUrl}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-ghost store-ext-btn"
-            data-cursor="hover"
-          >
-            Купить на fcslavia.by ↗
-          </a>
         </div>
       </div>
     `;
@@ -1394,7 +1366,7 @@ export class PagesController {
           this.pickupPoint === 'fanshop'
             ? CLUB_SHOP_INFO.address
             : 'фирменная палатка на стадионе «Юность» в день матча';
-        this.orderConfirmedNote = `Предзаказ ${code} на сумму ${total.toFixed(2)} BYN сформирован. Пункт выдачи: ${locationLabel}. Для подтверждения наличия также доступен официальный каталог fcslavia.by/ru/store/36.`;
+        this.orderConfirmedNote = `Предзаказ ${code} на сумму ${total.toFixed(2)} BYN сформирован. Пункт выдачи: ${locationLabel}. Примерка и оплата при получении.`;
         this.renderStoreBag();
         return;
       }

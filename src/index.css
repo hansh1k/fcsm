@@ -3933,23 +3933,10 @@ button {
   gap: clamp(24px, 3vw, 36px);
 }
 
-.store-official-link {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--gold);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  transition: color 0.2s ease;
-}
-
-.store-official-link:hover {
-  color: var(--light);
-}
-
 .store-showcase-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.68fr);
-  gap: clamp(18px, 2.4vw, 28px);
+  grid-template-columns: minmax(0, 1.62fr) minmax(320px, 0.58fr);
+  gap: clamp(18px, 2.2vw, 26px);
   align-items: start;
 }
 
@@ -3965,10 +3952,10 @@ button {
   border: 1px solid var(--hairline-warm);
   background:
     radial-gradient(
-      ellipse 72% 62% at 50% 48%,
-      rgba(217, 30, 42, 0.14) 0%,
-      rgba(26, 17, 17, 0.86) 46%,
-      rgba(11, 10, 10, 0.96) 100%
+      ellipse 70% 58% at 50% 55%,
+      rgba(217, 30, 42, 0.09) 0%,
+      rgba(15, 13, 13, 0.95) 56%,
+      rgba(9, 8, 8, 0.99) 100%
     );
   overflow: hidden;
   display: flex;
@@ -4018,8 +4005,8 @@ button {
 .kit-ring-stage {
   position: relative;
   width: 100%;
-  height: clamp(430px, 56vh, 570px);
-  min-height: 410px;
+  height: clamp(540px, 68vh, 720px);
+  min-height: 500px;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -4053,10 +4040,10 @@ button {
   background: rgba(242, 201, 76, 0.08);
 }
 
-/* 6-Kit Direct Ring Selector Strip */
+/* 10-Kit Direct Ring Selector Grid */
 .store-kit-thumbs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -4996,8 +4983,8 @@ button {
 
   /* Store 3D Ring & Side Panel Mobile Layout */
   .kit-ring-stage {
-    height: clamp(340px, 50svh, 430px);
-    min-height: 320px;
+    height: clamp(390px, 56svh, 480px);
+    min-height: 360px;
   }
 
   .store-ring-hud-top {

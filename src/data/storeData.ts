@@ -21,22 +21,27 @@ export interface StoreKitItem {
   specs: Array<{label: string; value: string}>;
   sizes: string[];
   badge: string;
-  storeUrl: string;
 }
-
-export const OFFICIAL_STORE_URL = 'https://fcslavia.by/ru/store/36';
 
 export const CLUB_SHOP_INFO = {
   address: 'г. Мозырь, ул. Интернациональная, 48',
   schedule: 'Пн–Пт: 11:00–19:00 (обед 14:00–15:00) · Сб: 10:00–15:00 · Вс: выходной',
   matchdayPoint: 'Фирменная торговая палатка ФК «Славия-Мозырь» на стадионе «Юность» в дни домашних матчей',
   brandPartner: 'Официальный технический партнёр — Joma',
-  storeUrl: OFFICIAL_STORE_URL,
 };
 
+const KIT_IMG = {
+  kitRedBlack: resolvePublicAsset('assets/kits/kit_red_black_hd.png'),
+  jerseyCrimsonBlack: resolvePublicAsset('assets/kits/jersey_crimson_black_hd.png'),
+  kitRedWhite: resolvePublicAsset('assets/kits/kit_red_white_hd.png'),
+  jerseyWhiteRed: resolvePublicAsset('assets/kits/jersey_white_red_hd.png'),
+  jerseyRedWhite: resolvePublicAsset('assets/kits/jersey_red_white_hd.png'),
+  jerseyWhiteRaglan: resolvePublicAsset('assets/kits/jersey_white_raglan_hd.png'),
+} as const;
+
 /**
- * Официальная линейка игровой формы ФК «Славия-Мозырь» (экипировка Joma)
- * с ценами в белорусских рублях (BYN) по данным клубного магазина fcslavia.by/ru/store/36.
+ * Официальная линейка игровой, выездной, тренировочной и детской формы ФК «Славия-Мозырь» (Joma)
+ * с ремастерингом изображений в высоком разрешении и ценами в BYN.
  */
 export const STORE_KITS: StoreKitItem[] = [
   {
@@ -50,7 +55,7 @@ export const STORE_KITS: StoreKitItem[] = [
     collection: 'Домашняя серия ФК «Славия-Мозырь»',
     priceByn: 80,
     priceFormatted: '80.00 BYN',
-    imageSrc: resolvePublicAsset('assets/aistudio/2023-06-26_18-32-55-425_f0c09bd9.png'),
+    imageSrc: KIT_IMG.kitRedBlack,
     colorLabel: 'Красный / чёрный',
     accentHex: '#d91e2a',
     secondaryHex: '#18181a',
@@ -64,7 +69,6 @@ export const STORE_KITS: StoreKitItem[] = [
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
     badge: 'Хит фан-шопа',
-    storeUrl: OFFICIAL_STORE_URL,
   },
   {
     id: 'jersey-crimson-black',
@@ -77,7 +81,7 @@ export const STORE_KITS: StoreKitItem[] = [
     collection: 'Основная игровая линия',
     priceByn: 55,
     priceFormatted: '55.00 BYN',
-    imageSrc: resolvePublicAsset('assets/aistudio/2023-06-26_18-34-08-819_b4d08a65.png'),
+    imageSrc: KIT_IMG.jerseyCrimsonBlack,
     colorLabel: 'Рубиново-красный / чёрный',
     accentHex: '#c91229',
     secondaryHex: '#121316',
@@ -91,7 +95,6 @@ export const STORE_KITS: StoreKitItem[] = [
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
     badge: 'Домашние цвета',
-    storeUrl: OFFICIAL_STORE_URL,
   },
   {
     id: 'kit-red-white',
@@ -104,7 +107,7 @@ export const STORE_KITS: StoreKitItem[] = [
     collection: 'Матчевая серия · Красный монохром',
     priceByn: 80,
     priceFormatted: '80.00 BYN',
-    imageSrc: resolvePublicAsset('assets/aistudio/2023-06-26_18-32-42-191_848f5b6e.png'),
+    imageSrc: KIT_IMG.kitRedWhite,
     colorLabel: 'Красный / белый',
     accentHex: '#d91e2a',
     secondaryHex: '#f5f3f0',
@@ -118,7 +121,6 @@ export const STORE_KITS: StoreKitItem[] = [
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
     badge: 'Полный комплект',
-    storeUrl: OFFICIAL_STORE_URL,
   },
   {
     id: 'jersey-white-red-stripe',
@@ -131,7 +133,7 @@ export const STORE_KITS: StoreKitItem[] = [
     collection: 'Выездная игровая линия',
     priceByn: 55,
     priceFormatted: '55.00 BYN',
-    imageSrc: resolvePublicAsset('assets/aistudio/2023-06-26_18-34-24-396_343bab5a.png'),
+    imageSrc: KIT_IMG.jerseyWhiteRed,
     colorLabel: 'Белый / красный',
     accentHex: '#f2c94c',
     secondaryHex: '#d91e2a',
@@ -145,7 +147,6 @@ export const STORE_KITS: StoreKitItem[] = [
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
     badge: 'Выездная серия',
-    storeUrl: OFFICIAL_STORE_URL,
   },
   {
     id: 'jersey-red-white-stripe',
@@ -154,11 +155,11 @@ export const STORE_KITS: StoreKitItem[] = [
     type: 'jersey',
     typeLabel: 'Игровая футболка',
     name: 'Майка игровая Joma «Красная с белым плечом»',
-    shortName: 'Майка красная · белая полоса',
+    shortName: 'Майка красная · полоса',
     collection: 'Основная и тренировочная линия',
     priceByn: 50,
     priceFormatted: '50.00 BYN',
-    imageSrc: resolvePublicAsset('assets/aistudio/2023-06-26_18-33-42-792_38c374b3.png'),
+    imageSrc: KIT_IMG.jerseyRedWhite,
     colorLabel: 'Красный / белый',
     accentHex: '#d91e2a',
     secondaryHex: '#ede3da',
@@ -172,7 +173,6 @@ export const STORE_KITS: StoreKitItem[] = [
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
     badge: 'Лучшая цена',
-    storeUrl: OFFICIAL_STORE_URL,
   },
   {
     id: 'jersey-white-raglan',
@@ -185,7 +185,7 @@ export const STORE_KITS: StoreKitItem[] = [
     collection: 'Выездная серия · Контрастный рукав',
     priceByn: 55,
     priceFormatted: '55.00 BYN',
-    imageSrc: resolvePublicAsset('assets/aistudio/2023-06-26_18-33-27-783_28fa722b.png'),
+    imageSrc: KIT_IMG.jerseyWhiteRaglan,
     colorLabel: 'Белый / красные рукава',
     accentHex: '#c5794b',
     secondaryHex: '#d91e2a',
@@ -199,6 +199,109 @@ export const STORE_KITS: StoreKitItem[] = [
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
     badge: 'Крой реглан',
-    storeUrl: OFFICIAL_STORE_URL,
+  },
+  {
+    id: 'kit-youth-red-black',
+    indexLabel: '07',
+    sku: 'SLV-JM-036J',
+    type: 'kit',
+    typeLabel: 'Детский комплект · Майка + шорты',
+    name: 'Детский игровой комплект Joma «Красно-чёрный»',
+    shortName: 'Детский красный/чёрный',
+    collection: 'Юношеская и детская линейка академии',
+    priceByn: 65,
+    priceFormatted: '65.00 BYN',
+    imageSrc: KIT_IMG.kitRedBlack,
+    colorLabel: 'Красный / чёрный',
+    accentHex: '#d91e2a',
+    secondaryHex: '#18181a',
+    description:
+      'Юношеская версия основного красно-чёрного комплекта для юных болельщиков и воспитанников футбольной школы. Мягкий дышащий полиэстер и удобная посадка на резинке.',
+    specs: [
+      {label: 'Комплектация', value: 'Детская майка + шорты'},
+      {label: 'Возраст', value: 'От 6 до 14 лет (4XS–2XS)'},
+      {label: 'Ткань', value: '100% лёгкий полиэстер'},
+      {label: 'Бренд', value: 'Joma · серия Академия'},
+    ],
+    sizes: ['6XS', '5XS', '4XS', '3XS', '2XS', 'XS'],
+    badge: 'Детская серия',
+  },
+  {
+    id: 'jersey-training-crimson',
+    indexLabel: '08',
+    sku: 'SLV-JM-204',
+    type: 'jersey',
+    typeLabel: 'Тренировочная футболка',
+    name: 'Тренировочная майка Joma «Рубин»',
+    shortName: 'Тренировочная рубин',
+    collection: 'Тренировочная база ФК «Славия-Мозырь»',
+    priceByn: 48,
+    priceFormatted: '48.00 BYN',
+    imageSrc: KIT_IMG.jerseyCrimsonBlack,
+    colorLabel: 'Рубиновый / чёрный',
+    accentHex: '#c91229',
+    secondaryHex: '#121316',
+    description:
+      'Облегчённая тренировочная версия рубиново-чёрной футболки для ежедневных занятий, пробежек и мини-футбола. Быстро высыхает и сохраняет форму после частых стирок.',
+    specs: [
+      {label: 'Назначение', value: 'Тренировки и активный спорт'},
+      {label: 'Ткань', value: '100% полиэстер Dry-Cool'},
+      {label: 'Плотность', value: 'Облегчённая сетка 135 г/м²'},
+      {label: 'Бренд', value: 'Joma · оригинал'},
+    ],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    badge: 'Тренировочная',
+  },
+  {
+    id: 'kit-youth-red-white',
+    indexLabel: '09',
+    sku: 'SLV-JM-038J',
+    type: 'kit',
+    typeLabel: 'Детский комплект · Майка + шорты',
+    name: 'Детский игровой комплект Joma «Красно-белый»',
+    shortName: 'Детский красный/белый',
+    collection: 'Юношеская матчевая серия',
+    priceByn: 65,
+    priceFormatted: '65.00 BYN',
+    imageSrc: KIT_IMG.kitRedWhite,
+    colorLabel: 'Красный / белый',
+    accentHex: '#d91e2a',
+    secondaryHex: '#f5f3f0',
+    description:
+      'Полный детский комплект в ярко-красной расцветке с белым воротом и контрастными плечевыми вставками. Отлично подходит для секции футбола и походов на стадион «Юность».',
+    specs: [
+      {label: 'Комплектация', value: 'Детская майка + красные шорты'},
+      {label: 'Возраст', value: 'От 6 до 14 лет (4XS–2XS)'},
+      {label: 'Ткань', value: '100% износостойкий полиэстер'},
+      {label: 'Бренд', value: 'Joma · оригинал'},
+    ],
+    sizes: ['6XS', '5XS', '4XS', '3XS', '2XS', 'XS'],
+    badge: 'Детская серия',
+  },
+  {
+    id: 'jersey-fan-white-red',
+    indexLabel: '10',
+    sku: 'SLV-JM-208',
+    type: 'jersey',
+    typeLabel: 'Футболка болельщика',
+    name: 'Футболка болельщика Joma «Белый реглан»',
+    shortName: 'Фан-майка реглан',
+    collection: 'Трибуна стадиона «Юность»',
+    priceByn: 50,
+    priceFormatted: '50.00 BYN',
+    imageSrc: KIT_IMG.jerseyWhiteRaglan,
+    colorLabel: 'Белый / красный',
+    accentHex: '#c5794b',
+    secondaryHex: '#d91e2a',
+    description:
+      'Комфортная болельщицкая версия футболки реглан свободной посадки. Подходит для поддержки команды на домашних и выездных матчах в любое время сезона.',
+    specs: [
+      {label: 'Посадка', value: 'Свободный комфортный крой'},
+      {label: 'Ткань', value: '100% мягкий полиэстер Micro-Mesh'},
+      {label: 'Рукав', value: 'Контрастный красный реглан'},
+      {label: 'Бренд', value: 'Joma · коллекция клуба'},
+    ],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    badge: 'Для трибун',
   },
 ];

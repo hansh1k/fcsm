@@ -16,8 +16,6 @@ interface KitSlotRig {
   garmentMat: THREE.MeshStandardMaterial;
   backMesh: THREE.Mesh;
   backMat: THREE.MeshStandardMaterial;
-  haloMesh: THREE.Mesh;
-  haloMat: THREE.MeshBasicMaterial;
   pedestalRing: THREE.Mesh;
   pedestalMat: THREE.MeshStandardMaterial;
   hitboxMesh: THREE.Mesh;
@@ -69,8 +67,6 @@ export class KitRing3D {
   private ringCenterGroup = new THREE.Group();
   private floorTrackMesh!: THREE.Mesh;
   private innerTrackMesh!: THREE.Mesh;
-  private spotlightConeMesh!: THREE.Mesh;
-  private keySpotLight!: THREE.SpotLight;
   private rimLight!: THREE.PointLight;
   private slots: KitSlotRig[] = [];
   private hitTargets: THREE.Object3D[] = [];
@@ -165,131 +161,87 @@ export class KitRing3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
+    this.renderer.toneMappingExposure = 0.98;
     this.renderer.domElement.className = 'kit-ring-canvas';
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(36, 1.35, 0.1, 45);
-    this.camera.position.set(0, 0.62, 6.2);
-    this.camera.lookAt(0, 0.04, 0);
+    this.scene.fog = new THREE.Fog(0x0b0a0a, 6.2, 13.5);
 
-    // Studio 3-point lighting tailored to crisp textiles & brushed gold pedestals
-    const hemi = new THREE.HemisphereLight(0xfff5e8, 0x1a1514, 1.45);
+    this.camera = new THREE.PerspectiveCamera(34, 1.45, 0.1, 45);
+    this.camera.position.set(0, 0.62, 6.85);
+    this.camera.lookAt(0, -0.02, 0.28);
+
+    // Clean, glare-free matte studio lighting (no overhead cone, no white glow/hotspots)
+    const hemi = new THREE.HemisphereLight(0xf2ece6, 0x100e0e, 1.35);
     this.scene.add(hemi);
 
-    const frontKey = new THREE.DirectionalLight(0xfff9f0, 1.45);
-    frontKey.position.set(1.2, 3.8, 5.2);
-    this.scene.add(frontKey);
+    const softFront = new THREE.DirectionalLight(0xfffbf6, 1.15);
+    softFront.position.set(1.2, 2.2, 6.0);
+    this.scene.add(softFront);
 
-    this.keySpotLight = new THREE.SpotLight(0xf6d575, 4.4, 14, Math.PI * 0.24, 0.62, 1.2);
-    this.keySpotLight.position.set(0, 4.4, 2.8);
-    this.keySpotLight.target.position.set(0, 0.1, 1.8);
-    this.scene.add(this.keySpotLight, this.keySpotLight.target);
-
-    this.rimLight = new THREE.PointLight(0xd91e2a, 2.2, 9, 1.4);
-    this.rimLight.position.set(-2.6, 1.4, -1.6);
+    // Subtle crimson/warm architectural rim lights in the far depth
+    this.rimLight = new THREE.PointLight(0xd91e2a, 0.55, 8.5, 2.0);
+    this.rimLight.position.set(-3.4, 1.0, -2.4);
     this.scene.add(this.rimLight);
 
-    const goldRim = new THREE.PointLight(0xf2c94c, 1.6, 9, 1.5);
-    goldRim.position.set(2.8, 1.2, -1.2);
+    const goldRim = new THREE.PointLight(0xf2c94c, 0.4, 8.5, 2.0);
+    goldRim.position.set(3.4, 0.9, -2.2);
     this.scene.add(goldRim);
 
     this.scene.add(this.ringCenterGroup);
   }
 
   private buildStageEnvironment(): void {
-    // Architectural obsidian studio floor disc under the circular ring
-    const floorGeo = new THREE.CircleGeometry(3.45, 72);
+    // Deep matte obsidian studio floor disc (zero white specular glare)
+    const floorGeo = new THREE.CircleGeometry(4.35, 88);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x110f0f,
-      roughness: 0.42,
-      metalness: 0.28,
+      color: 0x0d0b0b,
+      roughness: 0.96,
+      metalness: 0.04,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.88,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -1.22;
+    floorMesh.position.y = -1.16;
     this.ringCenterGroup.add(floorMesh);
 
-    // Outer metallic orbital ring track connecting all 6 kit pedestals
-    const outerTrackGeo = new THREE.RingGeometry(2.28, 2.34, 96);
+    // Outer orbital ring track connecting all kit pedestals
+    const outerTrackGeo = new THREE.RingGeometry(2.8, 2.86, 112);
     const outerTrackMat = new THREE.MeshBasicMaterial({
       color: 0xf2c94c,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.22,
       side: THREE.DoubleSide,
     });
     this.floorTrackMesh = new THREE.Mesh(outerTrackGeo, outerTrackMat);
     this.floorTrackMesh.rotation.x = -Math.PI / 2;
-    this.floorTrackMesh.position.y = -1.2;
+    this.floorTrackMesh.position.y = -1.14;
     this.ringCenterGroup.add(this.floorTrackMesh);
 
     // Subtle crimson inner orbital accent ring
-    const innerTrackGeo = new THREE.RingGeometry(1.72, 1.75, 96);
+    const innerTrackGeo = new THREE.RingGeometry(2.14, 2.17, 112);
     const innerTrackMat = new THREE.MeshBasicMaterial({
       color: 0xd91e2a,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.2,
       side: THREE.DoubleSide,
     });
     this.innerTrackMesh = new THREE.Mesh(innerTrackGeo, innerTrackMat);
     this.innerTrackMesh.rotation.x = -Math.PI / 2;
-    this.innerTrackMesh.position.y = -1.2;
+    this.innerTrackMesh.position.y = -1.14;
     this.ringCenterGroup.add(this.innerTrackMesh);
-
-    // Soft foreground spotlight pool highlighting the active kit position
-    const poolCanvas = document.createElement('canvas');
-    poolCanvas.width = 256;
-    poolCanvas.height = 256;
-    const pCtx = poolCanvas.getContext('2d');
-    if (pCtx) {
-      const grad = pCtx.createRadialGradient(128, 128, 10, 128, 128, 124);
-      grad.addColorStop(0, 'rgba(242, 201, 76, 0.38)');
-      grad.addColorStop(0.45, 'rgba(217, 30, 42, 0.16)');
-      grad.addColorStop(1, 'rgba(12, 11, 11, 0)');
-      pCtx.fillStyle = grad;
-      pCtx.fillRect(0, 0, 256, 256);
-    }
-    const poolTex = new THREE.CanvasTexture(poolCanvas);
-    this.loadedTextures.push(poolTex);
-
-    const poolGeo = new THREE.PlaneGeometry(2.5, 2.5);
-    const poolMat = new THREE.MeshBasicMaterial({
-      map: poolTex,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    this.spotlightConeMesh = new THREE.Mesh(poolGeo, poolMat);
-    this.spotlightConeMesh.rotation.x = -Math.PI / 2;
-    this.spotlightConeMesh.position.set(0, -1.19, 2.35);
-    this.ringCenterGroup.add(this.spotlightConeMesh);
   }
 
   private buildKitRing(): void {
     const count = this.kits.length;
     const stepAngle = (Math.PI * 2) / count;
 
-    // Shared pedestal ring geometry & subtle backlight aura texture
-    const pedGeo = new THREE.TorusGeometry(0.44, 0.016, 12, 48);
-    const auraCanvas = document.createElement('canvas');
-    auraCanvas.width = 256;
-    auraCanvas.height = 256;
-    const aCtx = auraCanvas.getContext('2d');
-    if (aCtx) {
-      const grad = aCtx.createRadialGradient(128, 128, 8, 128, 128, 126);
-      grad.addColorStop(0, 'rgba(255, 240, 200, 0.34)');
-      grad.addColorStop(0.42, 'rgba(217, 30, 42, 0.16)');
-      grad.addColorStop(1, 'rgba(12, 11, 11, 0)');
-      aCtx.fillStyle = grad;
-      aCtx.fillRect(0, 0, 256, 256);
-    }
-    const auraTex = new THREE.CanvasTexture(auraCanvas);
-    this.loadedTextures.push(auraTex);
+    // Shared pedestal ring geometry
+    const pedGeo = new THREE.TorusGeometry(0.36, 0.013, 12, 48);
 
-    const hitboxGeo = new THREE.PlaneGeometry(1.55, 2.15);
+    const hitboxGeo = new THREE.PlaneGeometry(1.28, 1.72);
     const hitboxMat = new THREE.MeshBasicMaterial({
       transparent: true,
       opacity: 0,
@@ -303,68 +255,57 @@ export class KitRing3D {
       const garmentPivot = new THREE.Group();
       root.add(garmentPivot);
 
+      // Sleeker, refined kit proportions with generous space inside the bigger 3D ring stage
       const defaultAspect = kit.type === 'kit' ? 0.92 : 0.82;
-      const baseHeight = kit.type === 'kit' ? 1.88 : 1.72;
+      const baseHeight = kit.type === 'kit' ? 1.44 : 1.32;
       const garmentGeo = createCurvedGarmentGeometry(
         baseHeight * defaultAspect,
         baseHeight
       );
 
+      // Matte sportswear fabric material (zero plastic glare or white bloom)
       const garmentMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        roughness: 0.72,
-        metalness: 0.04,
+        roughness: 0.96,
+        metalness: 0.0,
         transparent: true,
-        alphaTest: 0.04,
+        alphaTest: 0.08,
         side: THREE.FrontSide,
       });
 
       const garmentMesh = new THREE.Mesh(garmentGeo, garmentMat);
-      garmentMesh.position.y = 0.06;
+      garmentMesh.position.y = -0.02;
       garmentPivot.add(garmentMesh);
 
       // Subtle shaded back layer slightly behind so angled views show silhouette thickness
       const backMat = new THREE.MeshStandardMaterial({
-        color: 0x302b2a,
-        roughness: 0.88,
-        metalness: 0.08,
+        color: 0x24201f,
+        roughness: 0.96,
+        metalness: 0.0,
         transparent: true,
         alphaTest: 0.06,
         side: THREE.BackSide,
       });
       const backMesh = new THREE.Mesh(garmentGeo, backMat);
-      backMesh.position.set(0, 0.06, -0.025);
+      backMesh.position.set(0, -0.02, -0.022);
       garmentPivot.add(backMesh);
 
-      // Soft studio glow halo behind each kit (brightens when foreground/active)
-      const haloMat = new THREE.MeshBasicMaterial({
-        map: auraTex,
-        color: new THREE.Color(kit.accentHex),
-        transparent: true,
-        opacity: 0.25,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35), haloMat);
-      haloMesh.position.set(0, 0.05, -0.18);
-      garmentPivot.add(haloMesh);
-
-      // Metallic pedestal ring directly below the kit on the ring track
+      // Subtle brushed pedestal ring directly below the kit on the ring track
       const pedestalMat = new THREE.MeshStandardMaterial({
-        color: 0xc5794b,
+        color: 0x8f5b3a,
         emissive: new THREE.Color(kit.accentHex),
-        emissiveIntensity: 0.12,
-        roughness: 0.3,
-        metalness: 0.82,
+        emissiveIntensity: 0.06,
+        roughness: 0.55,
+        metalness: 0.35,
       });
       const pedestalRing = new THREE.Mesh(pedGeo, pedestalMat);
       pedestalRing.rotation.x = Math.PI / 2;
-      pedestalRing.position.y = -1.16;
+      pedestalRing.position.y = -1.1;
       root.add(pedestalRing);
 
       // Generous invisible raycast target for effortless click/tap selection
       const hitboxMesh = new THREE.Mesh(hitboxGeo, hitboxMat);
-      hitboxMesh.position.set(0, 0.04, 0.18);
+      hitboxMesh.position.set(0, -0.02, 0.16);
       hitboxMesh.userData.kitIndex = index;
       root.add(hitboxMesh);
       this.hitTargets.push(hitboxMesh);
@@ -381,17 +322,15 @@ export class KitRing3D {
         garmentMat,
         backMesh,
         backMat,
-        haloMesh,
-        haloMat,
         pedestalRing,
         pedestalMat,
         hitboxMesh,
         aspectRatio: defaultAspect,
         baseHeight,
-        currentScale: index === 0 ? 1.18 : 0.76,
-        currentOpacity: index === 0 ? 1 : 0.56,
-        currentLift: index === 0 ? 0.14 : 0,
-        currentPushZ: index === 0 ? 0.42 : 0,
+        currentScale: index === 0 ? 1.04 : 0.68,
+        currentOpacity: index === 0 ? 1 : 0.72,
+        currentLift: index === 0 ? 0.08 : -0.04,
+        currentPushZ: index === 0 ? 0.34 : 0,
       };
       this.slots.push(rig);
 
@@ -402,7 +341,10 @@ export class KitRing3D {
           return;
         }
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = true;
+        tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
         tex.needsUpdate = true;
         this.loadedTextures.push(tex);
 
@@ -653,13 +595,13 @@ export class KitRing3D {
     const aspect = width / height;
 
     this.camera.aspect = aspect;
-    this.camera.fov = aspect < 0.85 ? 43 : aspect < 1.1 ? 39 : 35;
+    this.camera.fov = aspect < 0.85 ? 42 : aspect < 1.15 ? 37 : 34;
 
-    // Frame the full 3D ring cleanly on both desktop widescreen and portrait smartphones
-    const camZ = aspect < 0.82 ? 7.35 : aspect < 1.15 ? 6.65 : 6.1;
-    const camY = aspect < 0.82 ? 0.52 : 0.62;
+    // Spacious studio framing showing all 10 kits arranged cleanly around the circular ring
+    const camZ = aspect < 0.82 ? 8.15 : aspect < 1.15 ? 7.35 : 6.85;
+    const camY = aspect < 0.82 ? 0.56 : 0.62;
     this.camera.position.set(0, camY, camZ);
-    this.camera.lookAt(0, 0.02, 0.3);
+    this.camera.lookAt(0, -0.02, 0.28);
     this.camera.updateProjectionMatrix();
 
     const maxDpr = this.isSoftwareGl ? 1 : window.innerWidth < 768 ? 1.5 : 2;
@@ -675,35 +617,36 @@ export class KitRing3D {
     this.elapsed += dt;
 
     if (this.autoRotate && !this.pointerDown && !this.reducedMotion) {
-      this.targetRingAngle -= dt * 0.28;
+      this.targetRingAngle -= dt * 0.26;
       this.syncNearestIndexFromAngle(true);
     }
 
     const angleLerp = this.reducedMotion ? 1 : 1 - Math.exp(-7.5 * dt);
     this.currentRingAngle += (this.targetRingAngle - this.currentRingAngle) * angleLerp;
 
-    const radiusX = 2.38;
-    const radiusZ = 2.15;
+    const radiusX = 2.88;
+    const radiusZ = 2.6;
     const damp = this.reducedMotion ? 1 : 1 - Math.exp(-8.2 * dt);
 
     for (const slot of this.slots) {
       const worldAngle = slot.baseAngle + this.currentRingAngle;
-      // cos(0) = +1 -> front foreground; cos(PI) = -1 -> far back of ring
+      // cos(0) = +1 -> front foreground; cos(PI) = -1 -> rear shadow arc
       const frontness = (Math.cos(worldAngle) + 1) * 0.5; // 0 (back) .. 1 (front)
       const isSelected = slot.index === this.selectedIndex && !this.pointerDown;
       const isHovered = slot.index === this.hoveredIndex;
 
-      // Foreground kit steps forward & scales up; background kits form the recessed curved ring
-      const targetPushZ = isSelected ? 0.52 : frontness > 0.85 ? 0.2 : 0;
+      // Selected foreground kit steps forward cleanly; rear kits form the full recessed circle
+      const targetPushZ = isSelected ? 0.34 : frontness > 0.9 ? 0.12 : 0;
       const targetScale = isSelected
-        ? 1.19
-        : 0.64 + Math.pow(frontness, 1.45) * 0.34 + (isHovered ? 0.07 : 0);
+        ? 1.05
+        : 0.52 + Math.pow(frontness, 1.55) * 0.28 + (isHovered ? 0.06 : 0);
       const targetLift = isSelected
-        ? 0.15 + (this.reducedMotion ? 0 : Math.sin(this.elapsed * 1.9) * 0.032)
-        : (frontness - 0.5) * 0.08 + (isHovered ? 0.07 : 0);
+        ? 0.07 + (this.reducedMotion ? 0 : Math.sin(this.elapsed * 1.8) * 0.022)
+        : (frontness - 0.5) * 0.06 + (isHovered ? 0.05 : 0);
+      // Rear kits remain clearly visible forms in subtle shadow rather than faded ghosts
       const targetOpacity = isSelected
         ? 1.0
-        : 0.4 + Math.pow(frontness, 1.25) * 0.42 + (isHovered ? 0.16 : 0);
+        : 0.76 + Math.pow(frontness, 1.3) * 0.2 + (isHovered ? 0.04 : 0);
 
       slot.currentScale += (targetScale - slot.currentScale) * damp;
       slot.currentLift += (targetLift - slot.currentLift) * damp;
@@ -717,36 +660,37 @@ export class KitRing3D {
 
       // Keep every kit gracefully facing the viewer, with subtle 3D inspection angle on foreground kit
       const inspectYaw = isSelected
-        ? this.pointerNormX * 0.32 +
-          (this.reducedMotion ? 0 : Math.sin(this.elapsed * 1.1) * 0.08)
+        ? this.pointerNormX * 0.3 +
+          (this.reducedMotion ? 0 : Math.sin(this.elapsed * 1.05) * 0.07)
         : Math.sin(worldAngle) * -0.22;
-      const inspectPitch = isSelected ? -this.pointerNormY * 0.1 : 0;
+      const inspectPitch = isSelected ? -this.pointerNormY * 0.09 : 0;
       slot.garmentPivot.rotation.y +=
         (inspectYaw - slot.garmentPivot.rotation.y) * damp;
       slot.garmentPivot.rotation.x +=
         (inspectPitch - slot.garmentPivot.rotation.x) * damp;
 
-      // Dim background kits slightly in color & opacity for strong foreground focus
-      const shade = isSelected ? 1.0 : 0.52 + frontness * 0.34 + (isHovered ? 0.14 : 0);
+      // True natural colors on foreground kit; smooth shadow falloff on rear kits
+      const shade = isSelected
+        ? 0.94
+        : 0.24 + Math.pow(frontness, 1.75) * 0.44 + (isHovered ? 0.16 : 0);
       slot.garmentMat.color.setRGB(shade, shade, shade);
       slot.garmentMat.opacity = slot.currentOpacity;
-      slot.backMat.opacity = slot.currentOpacity * 0.9;
+      slot.backMat.opacity = slot.currentOpacity * 0.92;
 
-      // Halo glow & pedestal ring illumination
-      slot.haloMat.opacity = isSelected ? 0.42 : isHovered ? 0.22 : 0.07 * frontness;
+      // Subtle pedestal ring accent without any glow
       slot.pedestalMat.emissiveIntensity = isSelected
-        ? 0.95
+        ? 0.45
         : isHovered
-          ? 0.45
-          : 0.08;
-      slot.pedestalRing.scale.setScalar(isSelected ? 1.16 : 0.88);
+          ? 0.22
+          : 0.02;
+      slot.pedestalRing.scale.setScalar(isSelected ? 1.06 : 0.82);
     }
 
-    // Subtle track rotation shimmer & crimson/gold ambient motion
+    // Subtle track rotation & ambient depth
     this.floorTrackMesh.rotation.z = this.currentRingAngle * 0.5;
     this.innerTrackMesh.rotation.z = -this.currentRingAngle * 0.35;
     if (!this.reducedMotion) {
-      this.rimLight.position.x = -2.4 + Math.sin(this.elapsed * 0.6) * 0.4;
+      this.rimLight.position.x = -3.4 + Math.sin(this.elapsed * 0.6) * 0.35;
     }
 
     this.renderer.render(this.scene, this.camera);
