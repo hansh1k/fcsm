@@ -2,6 +2,7 @@ import express, {type Request, type Response} from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {getMatchCenterSynced} from './server/matchCenterSync.ts';
 import {
   getStandingsSynced,
   isGoogleSyncConfigured,
@@ -44,6 +45,35 @@ async function startServer(): Promise<void> {
 
   app.post('/api/standings/sync', handleForceSync);
   app.get('/api/standings/sync', handleForceSync);
+
+  app.get('/api/matchcenter/auto', async (_req: Request, res: Response) => {
+    try {
+      const data = await getMatchCenterSynced(false);
+      res.json(data);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Ошибка синхронизации матч-центра.';
+      res.status(503).json({error: msg});
+    }
+  });
+
+  const handleMatchCenterSync = async (_req: Request, res: Response) => {
+    try {
+      const data = await getMatchCenterSynced(true);
+      res.json(data);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Ошибка синхронизации матч-центра.';
+      res.status(503).json({error: msg});
+    }
+  };
+
+  app.post('/api/matchcenter/sync', handleMatchCenterSync);
+  app.get('/api/matchcenter/sync', handleMatchCenterSync);
 
   // Guarantee JSON responses for any unmatched /api/* route instead of falling through to SPA HTML
   app.use('/api', (_req: Request, res: Response) => {

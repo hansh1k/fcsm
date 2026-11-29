@@ -692,8 +692,54 @@ export class AdminPanelController {
       })
       .join('');
 
+    const lastMatchSyncText = this.store.matchLastSyncedIso
+      ? new Date(this.store.matchLastSyncedIso).toLocaleString('ru-RU')
+      : 'Ещё не синхронизировался';
+    const matchSourcesHtml =
+      this.store.matchSources.length > 0
+        ? `<div class="admin-sources-row">
+            <span>Источники:</span>
+            ${this.store.matchSources
+              .map(
+                (s) =>
+                  `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)} ↗</a>`
+              )
+              .join('')}
+           </div>`
+        : '';
+
     return `
       <div class="admin-stack">
+        <div class="admin-card admin-google-sync-card">
+          <div class="admin-sync-top">
+            <div>
+              <span class="section-index">Автоматическое обновление матч-центра</span>
+              <h2 class="admin-card-title">Автосинхронизация игр ФК «Славия-Мозырь»</h2>
+              <p class="admin-muted">
+                Сайт сам подтягивает расписание, точные счета, даты, форму команд и матчи Кубка Беларуси
+                без API-ключей. Нажмите кнопку справа, чтобы мгновенно обновить календарь и ближайшую игру.
+              </p>
+              <p class="admin-sync-meta mono-accent">Последняя синхронизация: ${esc(lastMatchSyncText)}</p>
+              ${matchSourcesHtml}
+            </div>
+            <div class="admin-sync-controls">
+              <button
+                type="button"
+                id="btn-sync-matchcenter-online"
+                class="btn-primary sweep-host"
+                data-cursor="hover"
+                ${this.store.matchSyncInProgress || this.busyAction ? 'disabled' : ''}
+              >
+                <span>${this.store.matchSyncInProgress ? 'Загрузка матчей...' : 'Обновить матчи сейчас'}</span>
+              </button>
+              <label class="admin-checkbox-field">
+                <input type="checkbox" id="chk-matchcenter-autosync" ${this.store.standingsMeta.autoSyncEnabled ? 'checked' : ''} />
+                <span>Автообновление при заходе на сайт (раз в 6 ч.)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <div class="admin-card">
           <div class="admin-card-head">
             <h2 class="admin-card-title">Ближайший матч и таймер обратного отсчёта</h2>
@@ -1712,7 +1758,11 @@ export class AdminPanelController {
         return;
       }
 
-      // Standings actions
+      // Match center online sync & Standings actions
+      if (target.closest('#btn-sync-matchcenter-online')) {
+        void this.handleOnlineMatchCenterSync();
+        return;
+      }
       if (target.closest('#btn-sync-standings-google')) {
         void this.handleGoogleStandingsSync();
         return;
@@ -1828,7 +1878,11 @@ export class AdminPanelController {
         return;
       }
 
-      if (target.id === 'chk-standings-autosync' && target instanceof HTMLInputElement) {
+      if (
+        (target.id === 'chk-standings-autosync' ||
+          target.id === 'chk-matchcenter-autosync') &&
+        target instanceof HTMLInputElement
+      ) {
         this.store.standingsMeta = {
           ...this.store.standingsMeta,
           autoSyncEnabled: target.checked,
@@ -2133,6 +2187,19 @@ export class AdminPanelController {
       this.editingFixtureId = fixture.id;
       this.setNotice('ok', 'Календарь матчей обновлён.');
     });
+  }
+
+  private async handleOnlineMatchCenterSync(): Promise<void> {
+    try {
+      const result = await this.store.syncMatchCenterOnline(true);
+      this.editingFixtureId = null;
+      this.setNotice(
+        'ok',
+        `Матч-центр обновлён: загружено ${result.fixtures.length} игр, ближайший матч — ${result.nextMatch.homeTeam} — ${result.nextMatch.awayTeam} (${result.nextMatch.dateLabel}).`
+      );
+    } catch (error) {
+      this.setNotice('err', this.parseErrorMessage(error));
+    }
   }
 
   private async handleGoogleStandingsSync(): Promise<void> {

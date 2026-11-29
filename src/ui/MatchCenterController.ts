@@ -109,6 +109,25 @@ export class MatchCenterController {
   private renderAnnouncement(): void {
     if (!this.announceHost) return;
     const m = this.nextMatch;
+    const isSlaviaHome = /слави/i.test(m.homeTeam);
+
+    const slaviaCrestMarkup = `
+      <div class="announce-crest-wrap">
+        <img
+          src="${CLUB_CREST_SRC}"
+          alt="Герб ФК «Славия-Мозырь»"
+          class="announce-crest-img"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+    `;
+    const oppCrestMarkup = `
+      <div class="announce-crest-wrap announce-crest-away" aria-hidden="true">
+        <span class="away-monogram">${m.awayShort}</span>
+      </div>
+    `;
+
+    const isTbd = m.timeLabel.toLowerCase().includes('уточн');
 
     this.announceHost.innerHTML = `
       <div class="announce-top-meta">
@@ -116,66 +135,63 @@ export class MatchCenterController {
         <span class="meta-sep" aria-hidden="true">·</span>
         <span>${m.round}</span>
         <span class="meta-sep" aria-hidden="true">·</span>
-        <span class="mono-accent">${m.dateLabel}, ${m.timeLabel}</span>
+        <span class="mono-accent">${m.dateLabel}${isTbd ? '' : `, ${m.timeLabel}`}</span>
       </div>
 
       <div class="announce-matchup">
         <div class="announce-club announce-club-home">
-          <div class="announce-crest-wrap">
-            <img
-              src="${CLUB_CREST_SRC}"
-              alt="Герб ФК «Славия-Мозырь»"
-              class="announce-crest-img"
-              referrerpolicy="no-referrer"
-            />
-          </div>
+          ${isSlaviaHome ? slaviaCrestMarkup : oppCrestMarkup}
           <div class="announce-club-info">
             <span class="announce-side-label">Хозяева · ${m.homeCity}</span>
             <h3 class="announce-team-name">${m.homeTeam}</h3>
             <span class="announce-team-meta mono-accent">${m.homeMeta}</span>
-            <div class="announce-form" aria-label="Последние 5 матчей Славии-Мозырь">
+            <div class="announce-form" aria-label="Последние 5 матчей ${m.homeTeam}">
               ${this.renderFormStrip(m.homeForm)}
             </div>
           </div>
         </div>
 
         <div class="announce-center">
-          <span class="announce-countdown-label">До стартового свистка</span>
+          <span class="announce-countdown-label">${isTbd ? 'Дата и время уточняются' : 'До стартового свистка'}</span>
           <div class="announce-countdown mono-accent" id="match-countdown" aria-live="off">
-            <div class="cd-unit"><span id="cd-days">00</span><small>дн</small></div>
+            <div class="cd-unit"><span id="cd-days">${isTbd ? '--' : '00'}</span><small>дн</small></div>
             <span class="cd-colon" aria-hidden="true">:</span>
-            <div class="cd-unit"><span id="cd-hours">00</span><small>ч</small></div>
+            <div class="cd-unit"><span id="cd-hours">${isTbd ? '--' : '00'}</span><small>ч</small></div>
             <span class="cd-colon" aria-hidden="true">:</span>
-            <div class="cd-unit"><span id="cd-mins">00</span><small>мин</small></div>
+            <div class="cd-unit"><span id="cd-mins">${isTbd ? '--' : '00'}</span><small>мин</small></div>
             <span class="cd-colon" aria-hidden="true">:</span>
-            <div class="cd-unit"><span id="cd-secs">00</span><small>сек</small></div>
+            <div class="cd-unit"><span id="cd-secs">${isTbd ? '--' : '00'}</span><small>сек</small></div>
           </div>
           <p class="announce-venue">${m.venue}</p>
           <div class="announce-actions">
-            <button
-              type="button"
-              id="btn-download-ics"
-              class="btn-primary sweep-host"
-              data-cursor="hover"
-            >
-              <span>Добавить в календарь</span>
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path
-                  d="M6.5 3.5v2.2m7-2.2v2.2M3.8 8h12.4M5 4.8h10a1.2 1.2 0 0 1 1.2 1.2v9.2A1.2 1.2 0 0 1 15 16.4H5a1.2 1.2 0 0 1-1.2-1.2V6A1.2 1.2 0 0 1 5 4.8Z"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
+            ${
+              isTbd
+                ? ''
+                : `<button
+                    type="button"
+                    id="btn-download-ics"
+                    class="btn-primary sweep-host"
+                    data-cursor="hover"
+                  >
+                    <span>Добавить в календарь</span>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path
+                        d="M6.5 3.5v2.2m7-2.2v2.2M3.8 8h12.4M5 4.8h10a1.2 1.2 0 0 1 1.2 1.2v9.2A1.2 1.2 0 0 1 15 16.4H5a1.2 1.2 0 0 1-1.2-1.2V6A1.2 1.2 0 0 1 5 4.8Z"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>`
+            }
             <button
               type="button"
               id="btn-jump-calendar"
-              class="btn-ghost"
+              class="${isTbd ? 'btn-primary sweep-host' : 'btn-ghost'}"
               data-cursor="hover"
             >
-              Весь календарь
+              <span>Весь календарь</span>
             </button>
           </div>
         </div>
@@ -185,13 +201,11 @@ export class MatchCenterController {
             <span class="announce-side-label">Гости · ${m.awayCity}</span>
             <h3 class="announce-team-name">${m.awayTeam}</h3>
             <span class="announce-team-meta mono-accent">${m.awayMeta}</span>
-            <div class="announce-form" aria-label="Последние 5 матчей Динамо-Брест">
+            <div class="announce-form" aria-label="Последние 5 матчей ${m.awayTeam}">
               ${this.renderFormStrip(m.awayForm)}
             </div>
           </div>
-          <div class="announce-crest-wrap announce-crest-away" aria-hidden="true">
-            <span class="away-monogram">${m.awayShort}</span>
-          </div>
+          ${isSlaviaHome ? oppCrestMarkup : slaviaCrestMarkup}
         </div>
       </div>
 
@@ -209,7 +223,12 @@ export class MatchCenterController {
       window.clearInterval(this.countdownTimer);
       this.countdownTimer = null;
     }
+    const isTbd = this.nextMatch.timeLabel.toLowerCase().includes('уточн');
+    if (isTbd) return;
+
     const targetMs = new Date(this.nextMatch.kickoffIso).getTime();
+    const isSlaviaHome = /слави/i.test(this.nextMatch.homeTeam);
+
     const update = () => {
       const daysEl = document.getElementById('cd-days');
       const hoursEl = document.getElementById('cd-hours');
@@ -224,7 +243,11 @@ export class MatchCenterController {
         hoursEl.textContent = '00';
         minsEl.textContent = '00';
         secsEl.textContent = '00';
-        if (labelEl) labelEl.textContent = 'День матча на «Юности»';
+        if (labelEl) {
+          labelEl.textContent = isSlaviaHome
+            ? 'День матча на «Юности»'
+            : 'Игровой день';
+        }
         return;
       }
 

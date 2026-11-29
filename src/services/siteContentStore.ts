@@ -13,6 +13,12 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import {
+  fetchLiveMatchCenterClientFallback,
+  formatStandingMeta,
+  resolveClubCatalog,
+  type LiveMatchCenterResult,
+} from './liveMatchCenterFetcher.ts';
 import {fetchLiveBelarusStandings} from './liveStandingsFetcher.ts';
 import {
   CLUB_SOCIALS,
@@ -227,10 +233,14 @@ export class SiteContentStore {
   public authReady = false;
   public cloudHydrated = false;
   public syncInProgress = false;
+  public matchSyncInProgress = false;
+  public matchLastSyncedIso = '';
+  public matchSources: GroundingSource[] = [];
 
   private readonly listeners = new Set<Listener>();
   private unsubAuth: (() => void) | null = null;
   private autoSyncAttempted = false;
+  private autoMatchSyncAttempted = false;
 
   constructor() {
     this.unsubAuth = onAuthStateChanged(auth, (user) => {
@@ -279,7 +289,10 @@ export class SiteContentStore {
   private async initCloudSync(): Promise<void> {
     await testFirestoreConnection();
     await this.hydrateFromFirestore();
-    await this.maybeAutoSyncStandings();
+    await Promise.allSettled([
+      this.maybeAutoSyncStandings(),
+      this.maybeAutoSyncMatchCenter(),
+    ]);
   }
 
   public async hydrateFromFirestore(): Promise<void> {
@@ -699,6 +712,230 @@ export class SiteContentStore {
     } finally {
       this.syncInProgress = false;
       this.emit('matchCenter');
+    }
+  }
+
+  private async maybeAutoSyncMatchCenter(): Promise<void> {
+    if (this.autoMatchSyncAttempted || !this.standingsMeta.autoSyncEnabled) {
+      return;
+    }
+    this.autoMatchSyncAttempted = true;
+
+    let cachedTs = 0;
+    try {
+      const raw = window.localStorage.getItem('fcsm_mc_last_sync_iso');
+      if (raw) {
+        this.matchLastSyncedIso = raw;
+        cachedTs = Date.parse(raw) || 0;
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+
+    const isStale =
+      !cachedTs ||
+      Date.now() - cachedTs > AUTO_SYNC_STALE_MS ||
+      this.fixtures.length <= SLAVIA_MATCH_CALENDAR.length;
+    if (!isStale) return;
+
+    try {
+      const payload = await this.fetchFreshMatchCenter(false);
+      if (!payload || !Array.isArray(payload.fixtures) || payload.fixtures.length === 0) {
+        return;
+      }
+
+      this.nextMatch = {...payload.nextMatch};
+      this.fixtures = [...payload.fixtures];
+      this.matchLastSyncedIso = payload.lastSyncedIso;
+      this.matchSources = payload.sources ?? [];
+      try {
+        window.localStorage.setItem('fcsm_mc_last_sync_iso', payload.lastSyncedIso);
+      } catch {
+        // ignore storage errors
+      }
+      this.emit('matchCenter');
+
+      if (this.isAdmin) {
+        await this.replaceSyncedMatchCenter(this.nextMatch, this.fixtures);
+      }
+    } catch {
+      // Quietly keep Firestore/default match center data if offline
+    }
+  }
+
+  private async fetchFreshMatchCenter(
+    forceServerPost: boolean
+  ): Promise<LiveMatchCenterResult> {
+    // 1. Primary: keyless server/serverless route (/api/matchcenter/sync or /auto)
+    //    Fetches exact dates, Minsk times, scores, rounds, Cup & 5-match form directly from football.by
+    try {
+      const res = await fetch(
+        forceServerPost ? '/api/matchcenter/sync' : '/api/matchcenter/auto',
+        {
+          method: forceServerPost ? 'POST' : 'GET',
+          headers: {Accept: 'application/json'},
+        }
+      );
+      const {data: payload} =
+        await this.parseStandingsApiResponse<LiveMatchCenterResult>(res);
+
+      if (
+        payload &&
+        res.ok &&
+        payload.nextMatch &&
+        Array.isArray(payload.fixtures) &&
+        payload.fixtures.length > 0
+      ) {
+        return this.enrichMatchCenterMeta(payload);
+      }
+    } catch {
+      // Fall through to pure browser CORS fallback
+    }
+
+    // 2. Fallback: 100% browser-only keyless CORS fetch (Wikipedia API, works on any static host)
+    return this.enrichMatchCenterMeta(
+      await fetchLiveMatchCenterClientFallback(this.standings)
+    );
+  }
+
+  private enrichMatchCenterMeta(
+    payload: LiveMatchCenterResult
+  ): LiveMatchCenterResult {
+    if (this.standings.length === 0) return payload;
+    const homeInfo = resolveClubCatalog(payload.nextMatch.homeTeam);
+    const awayInfo = resolveClubCatalog(payload.nextMatch.awayTeam);
+    return {
+      ...payload,
+      nextMatch: {
+        ...payload.nextMatch,
+        homeMeta: formatStandingMeta(homeInfo.clubId, this.standings),
+        awayMeta: formatStandingMeta(awayInfo.clubId, this.standings),
+      },
+    };
+  }
+
+  public async syncMatchCenterOnline(
+    persistToFirestore = true
+  ): Promise<LiveMatchCenterResult> {
+    this.matchSyncInProgress = true;
+    this.emit('matchCenter');
+    try {
+      const payload = await this.fetchFreshMatchCenter(true);
+      if (!Array.isArray(payload.fixtures) || payload.fixtures.length === 0) {
+        throw new Error('Источник вернул пустой календарь матчей.');
+      }
+
+      this.nextMatch = {...payload.nextMatch};
+      this.fixtures = [...payload.fixtures];
+      this.matchLastSyncedIso = payload.lastSyncedIso;
+      this.matchSources = payload.sources ?? [];
+      try {
+        window.localStorage.setItem('fcsm_mc_last_sync_iso', payload.lastSyncedIso);
+      } catch {
+        // ignore
+      }
+
+      if (persistToFirestore && this.isAdmin) {
+        await this.replaceSyncedMatchCenter(this.nextMatch, this.fixtures);
+      } else {
+        this.emit('matchCenter');
+      }
+      return payload;
+    } finally {
+      this.matchSyncInProgress = false;
+      this.emit('matchCenter');
+    }
+  }
+
+  public async replaceSyncedMatchCenter(
+    nextMatch: NextMatchPreview,
+    fixtures: MatchFixture[]
+  ): Promise<void> {
+    const path = 'matchCenter/nextMatch';
+    try {
+      const existingSnap = await getDocs(collection(db, 'fixtures'));
+      const batch = writeBatch(db);
+
+      const safeNextMatch: NextMatchPreview = {
+        tournament: nextMatch.tournament.slice(0, 120) || 'Высшая лига',
+        round: nextMatch.round.slice(0, 120) || 'Матч',
+        kickoffIso:
+          nextMatch.kickoffIso.length >= 10
+            ? nextMatch.kickoffIso.slice(0, 40)
+            : '2027-03-07T14:00:00+03:00',
+        dateLabel: nextMatch.dateLabel.slice(0, 48) || 'Уточняется',
+        timeLabel: nextMatch.timeLabel.slice(0, 24) || 'Уточняется',
+        venue: nextMatch.venue.slice(0, 140) || 'Стадион «Юность», Мозырь',
+        venueAddress:
+          nextMatch.venueAddress.slice(0, 160) || 'г. Мозырь, ул. Янки Купалы, 26А',
+        homeTeam: nextMatch.homeTeam.slice(0, 80) || 'Славия-Мозырь',
+        homeCity: nextMatch.homeCity.slice(0, 60) || 'Мозырь',
+        homeMeta: nextMatch.homeMeta.slice(0, 80),
+        homeForm: nextMatch.homeForm.slice(0, 5),
+        awayTeam: nextMatch.awayTeam.slice(0, 80) || 'Соперник',
+        awayShort: (nextMatch.awayShort || 'ФК').slice(0, 6),
+        awayCity: nextMatch.awayCity.slice(0, 60) || 'Беларусь',
+        awayMeta: nextMatch.awayMeta.slice(0, 80),
+        awayForm: nextMatch.awayForm.slice(0, 5),
+        stadiumNote: nextMatch.stadiumNote.slice(0, 320),
+      };
+
+      batch.set(doc(db, 'matchCenter', 'nextMatch'), {
+        ...safeNextMatch,
+        updatedAt: serverTimestamp(),
+      });
+
+      const keepIds = new Set<string>();
+      const trimmedFixtures = fixtures.slice(0, 60);
+      trimmedFixtures.forEach((f, idx) => {
+        const safeId =
+          f.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 120) || `fix-${idx}`;
+        const safeClubId =
+          f.clubId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64) || 'club';
+        keepIds.add(safeId);
+
+        const payload: Record<string, unknown> = {
+          id: safeId,
+          clubId: safeClubId,
+          status: f.status === 'finished' ? 'finished' : 'upcoming',
+          tournament: f.tournament.slice(0, 100) || 'Высшая лига',
+          round: f.round.slice(0, 80) || 'Тур',
+          dateLabel: f.dateLabel.slice(0, 48) || 'Уточняется',
+          timeLabel: f.timeLabel.slice(0, 32) || 'Уточняется',
+          homeTeam: f.homeTeam.slice(0, 80) || 'Славия-Мозырь',
+          awayTeam: f.awayTeam.slice(0, 80) || 'Соперник',
+          isHome: Boolean(f.isHome),
+          venue: f.venue.slice(0, 140) || 'Стадион «Юность», Мозырь',
+          summary: f.summary.slice(0, 500),
+          sortOrder: idx,
+          updatedAt: serverTimestamp(),
+        };
+        if (f.kickoffIso) {
+          payload.kickoffIso = f.kickoffIso.slice(0, 40);
+        }
+        if (f.status === 'finished') {
+          payload.homeScore = Math.max(0, Math.min(99, Math.round(Number(f.homeScore ?? 0))));
+          payload.awayScore = Math.max(0, Math.min(99, Math.round(Number(f.awayScore ?? 0))));
+          payload.outcome =
+            f.outcome === 'win' || f.outcome === 'draw' || f.outcome === 'loss'
+              ? f.outcome
+              : '';
+        }
+        batch.set(doc(db, 'fixtures', safeId), payload);
+      });
+
+      existingSnap.forEach((d) => {
+        if (!keepIds.has(d.id)) {
+          batch.delete(d.ref);
+        }
+      });
+
+      await batch.commit();
+      this.nextMatch = safeNextMatch;
+      this.fixtures = trimmedFixtures;
+      this.emit('matchCenter');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
     }
   }
 
