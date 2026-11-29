@@ -25,5 +25,5 @@
       ]
     }
   },
-  "include": ["src/**/*.ts", "server.ts", "types.d.ts"]
+  "include": ["src/**/*.ts", "server.ts", "server/**/*.ts", "api/**/*.ts", "types.d.ts"]
 }

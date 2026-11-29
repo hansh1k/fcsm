@@ -946,10 +946,10 @@ export class AdminPanelController {
           <div class="admin-sync-top">
             <div>
               <span class="section-index">Автоматическое обновление таблицы</span>
-              <h2 class="admin-card-title">Синхронизация Высшей лиги Беларуси через Google Search</h2>
+              <h2 class="admin-card-title">Автосинхронизация Высшей лиги Беларуси (АБФФ)</h2>
               <p class="admin-muted">
-                Сервер автоматически подтягивает актуальное положение клубов из Google Search (кэш 6 часов)
-                и публикует его на сайте. Вы также можете запустить обновление мгновенно вручную или подправить любую строку ниже.
+                Сайт сам подтягивает актуальную турнирную таблицу чемпионата Беларуси (данные АБФФ, кэш 6 часов)
+                без API-ключей и настроек. Вы можете обновить её в один клик прямо сейчас или поправить любую строку ниже.
               </p>
               <p class="admin-sync-meta mono-accent">Последняя синхронизация: ${esc(lastSyncText)}</p>
               ${sourcesHtml}
@@ -962,7 +962,7 @@ export class AdminPanelController {
                 data-cursor="hover"
                 ${this.store.syncInProgress || this.busyAction ? 'disabled' : ''}
               >
-                <span>${this.store.syncInProgress ? 'Загрузка из Google...' : 'Обновить из Google сейчас'}</span>
+                <span>${this.store.syncInProgress ? 'Загрузка таблицы...' : 'Обновить таблицу сейчас'}</span>
               </button>
               <label class="admin-checkbox-field">
                 <input type="checkbox" id="chk-standings-autosync" ${meta.autoSyncEnabled ? 'checked' : ''} />
@@ -2141,7 +2141,7 @@ export class AdminPanelController {
       this.standingsDraft = this.store.standings.map((r) => ({...r}));
       this.setNotice(
         'ok',
-        `Турнирная таблица обновлена из Google Search (${meta.seasonLabel}, ${meta.roundLabel}) и сохранена в облаке.`
+        `Турнирная таблица обновлена (${meta.seasonLabel}, ${meta.roundLabel}) и сохранена в облаке.`
       );
     } catch (error) {
       this.setNotice('err', this.parseErrorMessage(error));

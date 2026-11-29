@@ -13,6 +13,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import {fetchLiveBelarusStandings} from './liveStandingsFetcher.ts';
 import {
   CLUB_SOCIALS,
   SQUAD_PLAYERS,
@@ -580,6 +581,20 @@ export class SiteContentStore {
     this.emit('siteConfig');
   }
 
+  private async parseStandingsApiResponse<T>(
+    res: Response
+  ): Promise<{data: T | null; rawText: string}> {
+    const rawText = await res.text();
+    if (!rawText.trim()) {
+      return {data: null, rawText: ''};
+    }
+    try {
+      return {data: JSON.parse(rawText) as T, rawText};
+    } catch {
+      return {data: null, rawText};
+    }
+  }
+
   private async maybeAutoSyncStandings(): Promise<void> {
     if (this.autoSyncAttempted || !this.standingsMeta.autoSyncEnabled) return;
     this.autoSyncAttempted = true;
@@ -591,17 +606,8 @@ export class SiteContentStore {
     if (!isStale) return;
 
     try {
-      const res = await fetch('/api/standings/auto');
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        seasonLabel: string;
-        roundLabel: string;
-        lastSyncedIso: string;
-        sourceNote: string;
-        sources: GroundingSource[];
-        rows: LeagueStandingRow[];
-      };
-      if (!Array.isArray(data.rows) || data.rows.length < 8) return;
+      const data = await this.fetchFreshStandings(false);
+      if (!data || !Array.isArray(data.rows) || data.rows.length < 8) return;
 
       this.standings = data.rows;
       this.standingsMeta = {
@@ -618,7 +624,50 @@ export class SiteContentStore {
         await this.saveStandings(this.standings, this.standingsMeta);
       }
     } catch {
-      // Quietly keep Firestore/fallback standings if server Google key is absent
+      // Quietly keep Firestore/fallback standings if offline
+    }
+  }
+
+  private async fetchFreshStandings(forceServerPost: boolean): Promise<{
+    seasonLabel: string;
+    roundLabel: string;
+    lastSyncedIso: string;
+    sourceNote: string;
+    sources: GroundingSource[];
+    rows: LeagueStandingRow[];
+  }> {
+    // 1. Primary: direct keyless live table (official ABFF data via CORS-enabled API — works on any host!)
+    try {
+      return await fetchLiveBelarusStandings();
+    } catch (directErr) {
+      // 2. Fallback: server API endpoint (/api/standings/sync or /api/standings/auto) if available
+      try {
+        const res = await fetch(
+          forceServerPost ? '/api/standings/sync' : '/api/standings/auto',
+          {
+            method: forceServerPost ? 'POST' : 'GET',
+            headers: {Accept: 'application/json'},
+          }
+        );
+        const {data: payload} = await this.parseStandingsApiResponse<{
+          error?: string;
+          seasonLabel: string;
+          roundLabel: string;
+          lastSyncedIso: string;
+          sourceNote: string;
+          sources: GroundingSource[];
+          rows: LeagueStandingRow[];
+        }>(res);
+
+        if (payload && res.ok && Array.isArray(payload.rows) && payload.rows.length >= 8) {
+          return payload;
+        }
+      } catch {
+        // Ignore fallback error and throw primary error below
+      }
+      throw directErr instanceof Error
+        ? directErr
+        : new Error('Не удалось загрузить актуальную турнирную таблицу.');
     }
   }
 
@@ -626,18 +675,9 @@ export class SiteContentStore {
     this.syncInProgress = true;
     this.emit('matchCenter');
     try {
-      const res = await fetch('/api/standings/sync', {method: 'POST'});
-      const payload = (await res.json()) as {
-        error?: string;
-        seasonLabel: string;
-        roundLabel: string;
-        lastSyncedIso: string;
-        sourceNote: string;
-        sources: GroundingSource[];
-        rows: LeagueStandingRow[];
-      };
-      if (!res.ok) {
-        throw new Error(payload.error || 'Не удалось обновить таблицу из Google.');
+      const payload = await this.fetchFreshStandings(true);
+      if (!Array.isArray(payload.rows) || payload.rows.length === 0) {
+        throw new Error('Источник вернул пустую таблицу чемпионата.');
       }
 
       const nextMeta: StandingsMeta = {
